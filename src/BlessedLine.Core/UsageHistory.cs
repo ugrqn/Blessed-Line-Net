@@ -107,6 +107,32 @@ public sealed class UsageHistory(string path)
         }
     }
 
+    public string? TopDownloader(DateTimeOffset now)
+    {
+        if (!File.Exists(path)) return null;
+        var start = now.AddHours(-1);
+        lock (_gate)
+        {
+            using var db = new Database(path);
+            using var query = db.Prepare("""
+                SELECT category FROM usage
+                WHERE day BETWEEN ?1 AND ?2 AND minute BETWEEN ?3 AND ?4
+                  AND category LIKE 'a:%' AND category NOT IN ('a:', 'a:(unattributed)')
+                  AND minute > COALESCE((
+                    SELECT MAX(minute) FROM usage WHERE day BETWEEN ?1 AND ?2 AND minute BETWEEN ?3 AND ?4
+                      AND category = 'q:apps' AND (quality & 7) <> 0
+                  ), ?3 - 1)
+                GROUP BY category HAVING SUM(download) > 0
+                ORDER BY SUM(download) DESC, category LIMIT 1
+                """);
+            query.Number(1, UsagePoint.LocalDay(start));
+            query.Number(2, UsagePoint.LocalDay(now));
+            query.Number(3, start.ToUnixTimeSeconds() / 60);
+            query.Number(4, now.ToUnixTimeSeconds() / 60);
+            return query.Read() ? query.Text(0)[2..] : null;
+        }
+    }
+
     private sealed class Database : IDisposable
     {
         internal nint Handle;

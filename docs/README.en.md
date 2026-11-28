@@ -1,12 +1,12 @@
 # BlessedLine
 
-[Türkçe](../README.md) · [Release notes](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.0-preview)
+[Türkçe](../README.md) · [Release notes](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.1-preview)
 
 ## Download
 
 | Windows 64-bit | Windows 32-bit | Linux |
 | :--- | :--- | :--- |
-| **[Download x64](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-win-x64.7z)** | **[Download x86](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-win-x86.7z)** | **[Download Linux preview](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz)** |
+| **[Download x64](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.1-preview/BlessedLine-0.7.1-win-x64.7z)** | **[Download x86](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.1-preview/BlessedLine-0.7.1-win-x86.7z)** | **[Download Linux preview](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz)** |
 
 On Windows, exit the previous version from the notification area, extract the archive and open `BlessedLine.exe`. After the first run, BlessedLine starts in the notification area when you sign in. Disable this from **Start with Windows** in **Settings**. On Debian or Ubuntu, the Linux preview uses Python 3 and Tk. [Linux instructions](../src/BlessedLine.Linux/README.md)
 
@@ -15,7 +15,7 @@ On Windows, exit the previous version from the notification area, extract the ar
 | Windows 7 Aero | XP Classic |
 | :---: | :---: |
 | [![BlessedLine dashboard in Windows 7 Aero](gallery/aero-dashboard.png)](gallery/aero-dashboard.png) | [![BlessedLine dashboard in XP Classic](gallery/xp-dashboard.png)](gallery/xp-dashboard.png) |
-| Quota, speeds and per-app traffic. | Classic appearance available in Settings. |
+| Quota, speeds and per-app traffic. | XP Classic with the Olive palette. |
 
 | App details | Quota warning |
 | :---: | :---: |
@@ -46,5 +46,12 @@ The gallery uses the Windows release with a sample counter and refreshes automat
 - **Usage → Applications** ranks today’s uploads and downloads or the last hour’s busiest apps. Closed apps still appear. You can group related processes in the measurement view. App rules continue to apply to individual executables.
 - Under **Usage → Network**, enter the remaining MB from the GSB portal at the start and end. Compare the portal decrease with locally measured downloads and with both directions combined.
 - **Usage → Ping** shows five minutes of gateway latency, loss and jitter. Compare idle latency with latency during normal use, or supply a different target IP.
+
+## Appearance and notifications
+
+- In **Settings**, XP Classic offers **Olive** and **Silver** and Windows 7 Aero offers **Midnight blue**. Each theme remembers its selected palette.
+- Under **Usage → Network and GSB**, set the active network’s display name and color. Clear the display name to use the network’s own name again. The mini panel shows the display name.
+- **Settings → Appearance and notifications** controls mini panel traffic arrows, taskbar quota progress and the notification area badge. Enable the optional alert for network profile changes and choose separate sounds for low quota, reached quota and a saved quota.
+- The quota alert can show the top downloader in the last hour of measured application traffic when recent download data is available.
 
 [Verification notes](dogrulama.md) · [Download page source](../site/)

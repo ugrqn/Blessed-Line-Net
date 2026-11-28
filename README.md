@@ -2,13 +2,13 @@
 
 BlessedLine, Windows ve Linux için internet kullanımı ve kota sayacıdır. Ana pencere seçili bağlantının hızını ve kotasını, altındaki tablo ise ağ kullanan uygulamaları gösterir.
 
-[English](docs/README.en.md) · [Sürüm notları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.0-preview) · [11 dilli indirme kartları (ZIP)](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-downloads.zip)
+[English](docs/README.en.md) · [Sürüm notları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.1-preview) · [11 dilli indirme kartları (ZIP)](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.1-preview/BlessedLine-0.7.1-downloads.zip)
 
 ## İndir
 
 | Windows 64 bit | Windows 32 bit | Linux |
 | :--- | :--- | :--- |
-| **[İndir · x64 .7z](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-win-x64.7z)** | **[İndir · x86 .7z](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-win-x86.7z)** | **[İndir · .tar.gz](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz)** |
+| **[İndir · x64 .7z](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.1-preview/BlessedLine-0.7.1-win-x64.7z)** | **[İndir · x86 .7z](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.1-preview/BlessedLine-0.7.1-win-x86.7z)** | **[İndir · .tar.gz](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz)** |
 | Windows 11 / 64 bit Windows 10 | 32 bit Windows 10 | Debian ve Ubuntu önizlemesi |
 
 Windows’ta eski sürüm açıksa bildirim alanındaki simgeden **Çıkış**’ı seç. Yeni arşivi ayıkla ve `BlessedLine.exe` dosyasını aç. İlk açılışta **Windows ile başlat** seçeneği etkindir. Oturum açıldığında sayaç tepside çalışır. Windows’un Başlangıç Uygulamaları listesinde **BlessedLine** adı ve program simgesi kullanılır. Ana pencereyi tepsi simgesinden açabilir, otomatik başlatmayı **Ayarlar** bölümünden kapatabilirsin. Linux paketinde Python 3 ve Tk gerekir. [Linux kullanım bilgileri](src/BlessedLine.Linux/README.md)
@@ -18,7 +18,7 @@ Windows’ta eski sürüm açıksa bildirim alanındaki simgeden **Çıkış**�
 | Windows 7 Aero | XP Klasik |
 | :---: | :---: |
 | [![BlessedLine ana ekranı, Windows 7 Aero teması](docs/gallery/aero-dashboard.png)](docs/gallery/aero-dashboard.png) | [![BlessedLine ana ekranı, XP Klasik teması](docs/gallery/xp-dashboard.png)](docs/gallery/xp-dashboard.png) |
-| Kota, bağlantı hızı ve uygulama trafiği. | Ayarlar’dan seçilebilen klasik görünüm. |
+| Kota, bağlantı hızı ve uygulama trafiği. | XP Klasik’in Zeytin paleti. |
 
 | Uygulama ayrıntıları | Kota uyarısı |
 | :---: | :---: |
@@ -52,6 +52,13 @@ Görseller, örnek bir sayaçla çalışan Windows sürümünden alınır ve yen
 - **Kullanım → Uygulamalar** bugün en çok indirenleri, en çok yükleyenleri ve son bir saatin en yoğun uygulamalarını gösterir. Kapanan uygulamalar da yer alır. Benzer süreçleri gruplamak ölçüm görünümünü değiştirir. Ağ kuralları tek tek EXE dosyalarına uygulanır.
 - **Kullanım → Ağ** bölümünde GSB portalında gördüğün kalan MB’yi başlangıçta ve sonda gir. BlessedLine portal farkını yerelde ölçülen indirme ve iki yönün toplamıyla karşılaştırır.
 - **Kullanım → Ping** ağ geçidine son beş dakikadaki ölçümleri, paket kaybını ve gecikme dalgalanmasını gösterir. Bağlantı sakinken ve normal kullanım yoğunlaştığında gecikmeyi karşılaştırır. İstersen hedef IP’yi değiştirebilirsin.
+
+## Görünüm ve bildirimler
+
+- **Ayarlar** içinde XP Klasik için **Zeytin** veya **Gümüş**, Windows 7 Aero için **Gece mavisi** seçilebilir. Her temanın paleti ayrı saklanır.
+- **Kullanım → Ağ ve GSB → Ağ adı ve rengi** üzerinden ağın görünen adını ve rengini ayarla. Adı boş bırakmak ağın kendi adını geri getirir. Ad ana ekranda ve mini panelde görünür. Renk, ana ekrandaki bağlantı satırına ve ağ kutusuna uygulanır.
+- **Ayarlar → Görünüm ve bildirimler** mini paneldeki trafik oklarını, görev çubuğundaki kota çubuğunu ve tepsi rozetini açıp kapatır. Aynı bölümden ağ profili değişince bildirim almayı açabilir ve kota uyarısı, kota dolması ve kota kaydı seslerini ayrı ayrı seçebilirsin.
+- Kota uyarısında son bir saatin ölçülen trafiğinde en çok indiren uygulama gösterilebilir. Bilgi, uygulama ölçümü ve yakın tarihli indirme kaydı olduğunda görünür.
 
 ## Uygulamaya özel denetimler
 

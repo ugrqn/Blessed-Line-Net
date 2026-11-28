@@ -12,8 +12,12 @@ internal sealed class NetworkProfile
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    public string? Alias { get; set; }
+    public int Color { get; set; }
     public List<string> Networks { get; set; } = [];
-    public override string ToString() => Name;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string DisplayName => string.IsNullOrWhiteSpace(Alias) ? Name : Alias;
+    public override string ToString() => DisplayName;
 }
 
 internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
@@ -23,6 +27,7 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private TimeSpan _flushed;
     private string? _networkKey;
+    private Guid? _lastConnectedProfile;
     private bool _seenUsage;
     private bool _measurementUnavailable;
     private long _eventsLost;
@@ -31,6 +36,7 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
     internal NetworkProfile? Profile { get; private set; }
     internal AdapterChoice? Selected => meter.Selected;
     internal string? NetworkName { get; private set; }
+    internal string? DisplayName => Profile?.Alias is { Length: > 0 } alias && !string.IsNullOrWhiteSpace(alias) ? alias : NetworkName;
     internal int Generation { get; private set; }
     internal bool StorageFailed { get; private set; }
     internal bool NearQuota => settings.SavedCounters!.Any(CoversNearQuota);
@@ -38,6 +44,11 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
     internal long UploadRate { get; private set; }
     internal PingHistory Pings { get; } = new();
     internal event Action? ProfileChanged;
+    internal event Action? NetworkSwitched;
+    internal bool NetworkReady => Selected is not null && _seenUsage;
+    internal QuotaDisplayState DisplayState(Counter? counter) => QuotaDisplay.GetState(counter,
+        counter is not null && NetworkReady && Covers(counter),
+        settings.WifiRecovery is { } recovery && recovery.Counter == counter?.Id);
 
     internal bool Covers(Counter counter) => counter.NetworkProfileId is null || counter.NetworkProfileId == Profile?.Id;
 
@@ -54,6 +65,7 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
         var identity = Identify(adapter);
         if (identity?.Key == _networkKey) return;
         if (_seenUsage) Add("q:network", 0, 0, UsageQuality.Discontinuous);
+        _seenUsage = false;
         _networkKey = identity?.Key;
         NetworkName = identity?.Name;
         Generation++;
@@ -79,6 +91,10 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
         }
         SelectCounter();
         ProfileChanged?.Invoke();
+        if (Profile is not { } active) return;
+        var switched = _lastConnectedProfile is Guid previous && previous != active.Id;
+        _lastConnectedProfile = active.Id;
+        if (switched) NetworkSwitched?.Invoke();
     }
 
     internal void Associate(NetworkProfile profile)
@@ -87,11 +103,31 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
         Profile?.Networks.Remove(key);
         if (!profile.Networks.Contains(key)) profile.Networks.Add(key);
         Profile = profile;
+        _lastConnectedProfile = profile.Id;
         Generation++;
         Pings.Clear();
         meter.Reset();
         SelectCounter();
         ProfileChanged?.Invoke();
+    }
+
+    internal void RefreshProfilePresentation() => ProfileChanged?.Invoke();
+
+    internal async Task<string?> RecentDownloadLeaderAsync()
+    {
+        if (_measurementUnavailable) return null;
+        Flush(force: !StorageFailed);
+        if (StorageFailed) return null;
+        try
+        {
+            var now = DateTimeOffset.Now;
+            return await Task.Run(() => History.TopDownloader(now));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            Debug.WriteLine(ex);
+            return null;
+        }
     }
 
     private void SelectCounter()

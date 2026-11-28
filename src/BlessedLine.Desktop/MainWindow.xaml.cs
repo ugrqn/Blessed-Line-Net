@@ -94,7 +94,7 @@ public partial class MainWindow : Window
         Counters.SelectedItem = _counters.FirstOrDefault(item => item.Id == _settings.Counter?.Id) ?? _counters.FirstOrDefault();
         PinDetails.IsChecked = _settings.MainDetails;
         PinMiniDetails.IsChecked = _settings.MiniDetails;
-        Sounds.SelectedIndex = Math.Clamp(_settings.Sound, 0, Sounds.Items.Count - 1);
+        InitializePresentation();
         StartupCheck.IsChecked = _settings.StartWithWindows;
         AutoMeasureCheck.IsChecked = _settings.AutoMeasureApplications;
 
@@ -176,6 +176,7 @@ public partial class MainWindow : Window
         _syncingCounters = false;
         _pendingSave = true;
         SetCounterFields();
+        UpdateNetworkPresentation();
     }
 
     private void AdapterChanged(object sender, SelectionChangedEventArgs e)
@@ -225,6 +226,8 @@ public partial class MainWindow : Window
             _measureStatus = measurement.Status;
         }
         UpdateDetailsStatus();
+        UpdateMiniTraffic();
+        _tray.UpdateBadge(_usage.DisplayState(Current), _settings.TrayStatus);
         _tray.Update(DownloadRate.Text, UploadRate.Text, QuotaHint.Text);
         if (_pendingSave && _clock.Elapsed - _lastSave >= TimeSpan.FromSeconds(5))
             Save();
@@ -237,13 +240,14 @@ public partial class MainWindow : Window
             if (_meter.Read() is not { } sample)
             {
                 DownloadRate.Text = UploadRate.Text = "—";
-                NetworkStatus.Text = T("AdapterPreparing", adapter.Label);
+                NetworkStatus.Text = T("AdapterPreparing", _usage.DisplayName ?? adapter.Label);
                 _usage.Discontinuity();
+                UpdateQuotaPresentation(Current);
                 return;
             }
 
             _usage.RecordNetwork(sample);
-            NetworkStatus.Text = T("AdapterMeasuring", _usage.NetworkName ?? adapter.Label);
+            NetworkStatus.Text = T("AdapterMeasuring", _usage.DisplayName ?? adapter.Label);
             DownloadRate.Text = TextCatalog.Bytes((long)(sample.Received / sample.Elapsed.TotalSeconds)) + T("PerSecond");
             UploadRate.Text = TextCatalog.Bytes((long)(sample.Sent / sample.Elapsed.TotalSeconds)) + T("PerSecond");
 
@@ -255,7 +259,7 @@ public partial class MainWindow : Window
                 if (notification is null)
                     continue;
 
-                Feedback.Text = _notifications.Notify(counter, notification.Value, _settings.Sound);
+                Feedback.Text = _notifications.Notify(counter, notification.Value);
                 Save();
             }
 
@@ -265,6 +269,8 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is NetworkInformationException or OverflowException)
         {
             _meter.Reset();
+            _usage.Discontinuity();
+            UpdateQuotaPresentation(Current);
             NetworkStatus.Text = T("MeasurementInterrupted");
             DownloadRate.Text = UploadRate.Text = "—";
             Debug.WriteLine(ex);
@@ -356,6 +362,7 @@ public partial class MainWindow : Window
         if (current is not { } counter)
         {
             QuotaHint.Text = T("NoLimit");
+            UpdateQuotaPresentation(null);
             return;
         }
         _quotaFraction = QuotaProgress.Fraction(counter.UsedBytes, counter.LimitBytes);
@@ -377,13 +384,14 @@ public partial class MainWindow : Window
         LowerButton.IsEnabled = counter.LimitBytes > QuotaStep;
         TrackFill.Background = _quotaFraction >= 1 ? FullBrush : AvailableBrush;
         QuotaPercent.Foreground = _quotaFraction >= 1 ? FullBrush : (Brush)FindResource("Accent");
-        EditQuotaButton.Content = counter.LimitBytes.HasValue ? T("EditQuotaEllipsis") : "Kota ekle…";
+        EditQuotaButton.Content = counter.LimitBytes.HasValue ? T("EditQuotaEllipsis") : T("SetQuota");
         RestoreButton.Visibility = _settings.WifiRecovery is not null ? Visibility.Visible : Visibility.Collapsed;
         _syncingWifi = true;
         BlockCheck.IsChecked = _wifiQuota?.Counter == counter.Id;
         _syncingWifi = false;
         Adapters.IsEnabled = _settings.WifiRecovery is null;
         UpdateMarker();
+        UpdateQuotaPresentation(counter);
     }
 
     private void TrackResized(object sender, SizeChangedEventArgs e) => UpdateMarker();
@@ -483,7 +491,8 @@ public partial class MainWindow : Window
             counter.LimitBytes = limit;
             counter.WarningBeforeBytes = warning;
             UpdateQuota();
-            Save();
+            if (!Save()) return;
+            _notifications.PlayConfirmation();
             Feedback.Text = limit.HasValue ? T("LimitUpdated") : T("LimitRemoved");
             NotifyCurrentThreshold();
             UpdateQuota();
@@ -509,7 +518,7 @@ public partial class MainWindow : Window
             if (counter.UsedBytes < extended && _settings.WifiRecovery?.Counter == counter.Id && !RestoreWifi()) return;
             counter.Extend(QuotaStep);
             SetCounterFields();
-            Save();
+            if (Save()) _notifications.PlayConfirmation();
         }
         catch (OverflowException) { Feedback.Text = T("LimitOverflow"); }
     }
@@ -522,7 +531,8 @@ public partial class MainWindow : Window
         counter.LimitDelivered = false;
         counter.WarningDelivered = false;
         SetCounterFields();
-        Save();
+        if (!Save()) return;
+        _notifications.PlayConfirmation();
         NotifyCurrentThreshold();
         UpdateQuota();
     }
@@ -531,7 +541,7 @@ public partial class MainWindow : Window
     {
         if (Current is not { } counter) return;
         if (counter.EvaluateThreshold() is not { } notification) return;
-        Feedback.Text = _notifications.Notify(counter, notification, _settings.Sound);
+        Feedback.Text = _notifications.Notify(counter, notification);
         Save();
     }
 
@@ -716,6 +726,8 @@ public partial class MainWindow : Window
         MiniButton.ToolTip = _mini ? T("OpenMain") : T("MinimizeToMini");
         MiniQuotaButton.Visibility = _mini ? Visibility.Visible : Visibility.Collapsed;
         UpdateQuota();
+        UpdateNetworkPresentation();
+        UpdateMiniTraffic();
         if (_mini)
         {
             Left = work.Right - Width - 8;
@@ -735,6 +747,8 @@ public partial class MainWindow : Window
         if (!_ready || LanguageList.SelectedValue is not string code) return;
         _settings.Language = code;
         ApplyLanguage();
+        _miniTrafficMask = -1;
+        RefreshPalettes();
         SetCounterFields();
         _tray.Localize();
         foreach (var row in _rows) row.RefreshText();
@@ -768,6 +782,7 @@ public partial class MainWindow : Window
     {
         if (!_ready) return;
         _settings.Theme = sender == AeroThemeOption ? "Win7" : "XP";
+        RefreshPalettes();
         SetTheme();
         UpdateQuota();
         Save();
@@ -775,8 +790,11 @@ public partial class MainWindow : Window
 
     private void SetTheme()
     {
-        var name = _settings.Theme == "Win7" ? "Win7" : "XP";
-        Resources.MergedDictionaries[0] = new ResourceDictionary { Source = new Uri($"/BlessedLine;component/Themes/{name}.xaml", UriKind.Relative) };
+        Resources.MergedDictionaries[0] = ThemeResources.Create(_settings);
+        if (_appDetails is not null) _appDetails.Resources.MergedDictionaries[0] = ThemeResources.Create(_settings);
+        if (_wifiInfo is not null) _wifiInfo.Resources.MergedDictionaries[0] = ThemeResources.Create(_settings);
+        if (_insights is not null) _insights.Resources.MergedDictionaries[0] = ThemeResources.Create(_settings);
+        _notifications.RefreshTheme();
     }
 
     private void OpenSettings(object sender, RoutedEventArgs e) => SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
@@ -787,13 +805,6 @@ public partial class MainWindow : Window
         _details = _settings.MainDetails;
         ApplyLayout();
         UpdateDetailsStatus();
-        Save();
-    }
-
-    private void SoundChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_ready) return;
-        _settings.Sound = Sounds.SelectedIndex;
         Save();
     }
 
@@ -826,8 +837,6 @@ public partial class MainWindow : Window
         _settings.StartWithWindows = enabled;
         Save();
     }
-
-    private void PreviewSound(object sender, RoutedEventArgs e) => _notifications.Play(_settings.Sound);
 
     private bool Save()
     {

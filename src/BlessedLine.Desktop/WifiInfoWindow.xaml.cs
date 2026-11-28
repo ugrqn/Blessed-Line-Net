@@ -12,14 +12,11 @@ public partial class WifiInfoWindow : Window
     private readonly string? _adapter;
     private bool _closed;
 
-    internal WifiInfoWindow(string? adapter, string theme)
+    internal WifiInfoWindow(string? adapter, WindowStateData settings)
     {
         _adapter = adapter;
         InitializeComponent();
-        Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri($"/BlessedLine;component/Themes/{(theme == "Win7" ? "Win7" : "XP")}.xaml", UriKind.Relative)
-        });
+        Resources.MergedDictionaries.Add(ThemeResources.Create(settings));
         Resources.MergedDictionaries.Add(TextCatalog.WindowResources());
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(TextCatalog.Culture.IetfLanguageTag);
         FlowDirection = TextCatalog.Culture.TextInfo.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;

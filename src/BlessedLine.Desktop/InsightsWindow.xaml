@@ -61,6 +61,25 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="10">
                     <TextBlock x:Name="ActiveNetwork" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <Expander x:Name="NetworkPresentation" Header="{DynamicResource L_NetworkPresentation}" Margin="0,0,0,8">
+                        <StackPanel Margin="8,6,0,2">
+                            <TextBlock Text="{DynamicResource L_NetworkAlias}" TextWrapping="Wrap"/>
+                            <TextBox x:Name="NetworkAlias" MaxLength="32" Margin="0,3,0,6"
+                                     AutomationProperties.Name="{DynamicResource L_NetworkAlias}"/>
+                            <DockPanel>
+                                <Button x:Name="SaveNetworkPresentationButton" Content="{DynamicResource L_Apply}" DockPanel.Dock="Right"
+                                        Margin="6,0,0,0" Click="SaveNetworkPresentation"/>
+                                <ComboBox x:Name="NetworkColor" AutomationProperties.Name="{DynamicResource L_NetworkColor}">
+                                    <ComboBoxItem Content="{DynamicResource L_PaletteDefault}"/>
+                                    <ComboBoxItem Content="{DynamicResource L_NetworkBlue}"/>
+                                    <ComboBoxItem Content="{DynamicResource L_NetworkPurple}"/>
+                                    <ComboBoxItem Content="{DynamicResource L_NetworkAmber}"/>
+                                    <ComboBoxItem Content="{DynamicResource L_NetworkGreen}"/>
+                                </ComboBox>
+                            </DockPanel>
+                            <TextBlock x:Name="NetworkPresentationStatus" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Expander>
                     <TextBlock Text="{DynamicResource L_InsightsLinkDescription}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                     <DockPanel Margin="0,0,0,18">
                         <Button x:Name="LinkNetworkButton" DockPanel.Dock="Right" Content="{DynamicResource L_InsightsLink}"

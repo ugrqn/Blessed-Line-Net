@@ -11,15 +11,12 @@ public partial class AppDetailsWindow : Window
     private readonly RateGraph _graph = new();
     private bool _busy;
 
-    internal AppDetailsWindow(ApplicationRow row, AppPolicyController policies, string theme)
+    internal AppDetailsWindow(ApplicationRow row, AppPolicyController policies, WindowStateData settings)
     {
         Row = row;
         _policies = policies;
         InitializeComponent();
-        Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri($"/BlessedLine;component/Themes/{(theme == "Win7" ? "Win7" : "XP")}.xaml", UriKind.Relative)
-        });
+        Resources.MergedDictionaries.Add(ThemeResources.Create(settings));
         Resources.MergedDictionaries.Add(TextCatalog.WindowResources());
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(TextCatalog.Culture.IetfLanguageTag);
         FlowDirection = TextCatalog.Culture.TextInfo.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;

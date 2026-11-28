@@ -12,19 +12,23 @@ public partial class QuotaAlertWindow : Window
     private readonly Func<Counter, QuotaAction, long, string?> _apply;
     private readonly Counter _counter;
 
-    internal QuotaAlertWindow(Counter counter, Func<Counter, QuotaAction, long, string?> apply, string theme)
+    internal QuotaAlertWindow(Counter counter, Func<Counter, QuotaAction, long, string?> apply, WindowStateData settings)
     {
         _counter = counter;
         _apply = apply;
         InitializeComponent();
-        Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri($"/BlessedLine;component/Themes/{(theme == "Win7" ? "Win7" : "XP")}.xaml", UriKind.Relative)
-        });
+        ApplyTheme(settings);
         Resources.MergedDictionaries.Add(TextCatalog.WindowResources());
-        FontFamily = (System.Windows.Media.FontFamily)FindResource("BodyFont");
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(TextCatalog.Culture.IetfLanguageTag);
         FlowDirection = TextCatalog.Culture.TextInfo.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+    }
+
+    internal void ApplyTheme(WindowStateData settings)
+    {
+        var theme = ThemeResources.Create(settings);
+        if (Resources.MergedDictionaries.Count == 0) Resources.MergedDictionaries.Add(theme);
+        else Resources.MergedDictionaries[0] = theme;
+        SetResourceReference(FontFamilyProperty, "BodyFont");
     }
 
     internal void Update(CounterEvent notification, bool canCutWifi)
@@ -36,6 +40,12 @@ public partial class QuotaAlertWindow : Window
     }
 
     internal void SetWifiAvailable(bool available) => WifiOffButton.IsEnabled = available;
+
+    internal void ShowDownloadInsight(string name)
+    {
+        DownloadInsight.Text = TextCatalog.Format("QuotaDownloadInsight", ApplicationName.GroupFromName(name));
+        DownloadInsight.Visibility = Visibility.Visible;
+    }
 
     private void Continue(object sender, RoutedEventArgs e) => Apply(QuotaAction.Continue);
 

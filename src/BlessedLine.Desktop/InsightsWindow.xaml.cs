@@ -18,7 +18,7 @@ public partial class InsightsWindow : Window
     private sealed record QuotaSample(int Generation, long PortalRemaining, long Received, long Sent);
     private readonly UsageMonitor _usage;
     private readonly WindowStateData _settings;
-    private readonly Action _save;
+    private readonly Func<bool> _save;
     private readonly Action _group;
     private readonly InsightsGraph _historyGraph = new();
     private readonly InsightsGraph _pingGraph = new();
@@ -27,18 +27,14 @@ public partial class InsightsWindow : Window
     private int _historyRequest, _rankRequest;
     private QuotaSample? _baseline;
 
-    internal InsightsWindow(UsageMonitor usage, WindowStateData settings, Action save, Action group)
+    internal InsightsWindow(UsageMonitor usage, WindowStateData settings, Func<bool> save, Action group)
     {
         _usage = usage;
         _settings = settings;
         _save = save;
         _group = group;
         InitializeComponent();
-        var theme = settings.Theme == "Win7" ? "Win7" : "XP";
-        Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri($"/BlessedLine;component/Themes/{theme}.xaml", UriKind.Relative)
-        });
+        Resources.MergedDictionaries.Add(ThemeResources.Create(settings));
         Resources.MergedDictionaries.Add(TextCatalog.WindowResources());
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(TextCatalog.Culture.IetfLanguageTag);
         FlowDirection = TextCatalog.Culture.TextInfo.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
@@ -63,22 +59,50 @@ public partial class InsightsWindow : Window
 
     private void RefreshProfiles()
     {
-        ActiveNetwork.Text = _usage.NetworkName ?? T("NoNetwork");
+        ActiveNetwork.Text = _usage.DisplayName ?? T("NoNetwork");
+        if (ThemeResources.NetworkBrush(_usage.Profile?.Color ?? 0) is { } brush) ActiveNetwork.Foreground = brush;
+        else ActiveNetwork.ClearValue(TextBlock.ForegroundProperty);
+        NetworkPresentation.IsEnabled = _usage.Profile is not null;
+        NetworkAlias.Text = _usage.Profile?.Alias ?? "";
+        NetworkColor.SelectedIndex = Math.Clamp(_usage.Profile?.Color ?? 0, 0, NetworkColor.Items.Count - 1);
+        NetworkPresentationStatus.Text = "";
         var profiles = _settings.NetworkProfiles.Where(item => item != _usage.Profile).ToArray();
         LinkProfile.ItemsSource = profiles;
         LinkProfile.SelectedIndex = profiles.Length > 0 ? 0 : -1;
         LinkNetworkButton.IsEnabled = profiles.Length > 0 && _usage.Profile is not null;
         var selected = (HistoryNetwork.SelectedItem as ViewOption)?.Prefix;
         var options = new List<ViewOption> { new(T("InsightsAllNetworks"), "n:") };
-        options.AddRange(_settings.NetworkProfiles.Select(profile => new ViewOption(profile.Name, "n:" + profile.Id.ToString("N"))));
+        options.AddRange(_settings.NetworkProfiles.Select(profile => new ViewOption(profile.DisplayName, "n:" + profile.Id.ToString("N"))));
         HistoryNetwork.ItemsSource = options;
         HistoryNetwork.SelectedItem = options.FirstOrDefault(option => option.Prefix == selected) ?? options[0];
+    }
+
+    private void SaveNetworkPresentation(object sender, RoutedEventArgs args)
+    {
+        if (_usage.Profile is not { } profile) return;
+        var name = NetworkAlias.Text.Trim();
+        if (name.Length > NetworkAlias.MaxLength || name.Any(char.IsControl))
+        {
+            NetworkPresentationStatus.Text = T("NetworkAliasInvalid");
+            return;
+        }
+        var original = (profile.Alias, profile.Color);
+        profile.Alias = name.Length == 0 ? null : name;
+        profile.Color = Math.Max(0, NetworkColor.SelectedIndex);
+        if (!_save())
+        {
+            (profile.Alias, profile.Color) = original;
+            NetworkPresentationStatus.Text = T("SaveError");
+            return;
+        }
+        _usage.RefreshProfilePresentation();
+        NetworkPresentationStatus.Text = T("NetworkPresentationSaved");
     }
 
     private void LinkNetwork(object sender, RoutedEventArgs args)
     {
         if (LinkProfile.SelectedItem is not NetworkProfile profile || _usage.Profile is null) return;
-        if (MessageBox.Show(this, T("InsightsLinkConfirm", _usage.NetworkName ?? "", profile.Name),
+        if (MessageBox.Show(this, T("InsightsLinkConfirm", _usage.DisplayName ?? "", profile.DisplayName),
             Title, MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
         _usage.Associate(profile);
         _save();
@@ -93,7 +117,7 @@ public partial class InsightsWindow : Window
 
     private async void HistoryChanged(object sender, RoutedEventArgs args)
     {
-        if (_ready && !_ignoreHistory) await LoadHistory();
+        if (_ready && !_ignoreHistory && Pages.SelectedItem == HistoryPage) await LoadHistory();
     }
 
     private async void PageChanged(object sender, SelectionChangedEventArgs args)

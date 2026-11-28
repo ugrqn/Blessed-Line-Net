@@ -65,6 +65,19 @@ try {
     $group.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
     Write-Host 'Application rankings opened and grouping was toggled.'
     (Wait-Visible 'NetworkPage').GetCurrentPattern($select).Select()
+    $networkLook = (Wait-Visible 'NetworkPresentation').GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+    $networkLook.Expand()
+    (Wait-Visible 'NetworkAlias').GetCurrentPattern($value).SetValue('Örnek ağ')
+    $color = Wait-Visible 'NetworkColor'
+    $color.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+    $purple = $color.FindFirst($scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($ui::NameProperty, 'Mor'))
+    $purple.GetCurrentPattern($select).Select()
+    $color.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse()
+    Invoke-Control 'SaveNetworkPresentationButton'
+    Start-Sleep -Milliseconds 300
+    $profile = (Get-Content $state -Raw | ConvertFrom-Json).NetworkProfiles | Where-Object Alias -eq 'Örnek ağ'
+    if (!$profile -or $profile.Color -ne 2) { throw 'The network alias and color did not persist.' }
+    $networkLook.Collapse()
     (Wait-Visible 'GsbBefore').GetCurrentPattern($value).SetValue('1000')
     Invoke-Control 'GsbStart'
     (Wait-Visible 'GsbAfter').GetCurrentPattern($value).SetValue('999')
@@ -79,6 +92,10 @@ try {
     $window = Wait-Visible 'PingHost'
     while ($window.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $window = $walker.GetParent($window) }
     $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    Invoke-Control 'MiniButton'
+    if ((Wait-Visible 'MiniNetworkLabel').Current.Name -ne 'Örnek ağ') { throw 'The mini panel did not use the network alias.' }
+    Invoke-Control 'MiniButton'
+    Write-Host 'Network presentation persisted and the alias appeared in the mini panel.'
     Invoke-Control 'EditQuotaButton'
     # Using mouse input leaves the test free to handle the native modal dialog.
     Click-Control (Wait-Visible 'DeleteCounterButton')

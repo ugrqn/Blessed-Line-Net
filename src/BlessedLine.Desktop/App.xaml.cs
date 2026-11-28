@@ -85,8 +85,9 @@ public partial class App : Application
         _policies = new AppPolicyController(_settings, _store, _traffic);
         _policies.Failed += message => _tray.Notify(message);
         _usage = new UsageMonitor(_settings, _meter);
+        _usage.NetworkSwitched += NotifyNetworkSwitch;
         _wifi = new WifiControl(_settings, _store, _meter, ReportWifi);
-        _notifications = new QuotaNotifications(_settings, () => _wifi.CanCut, ApplyQuotaAction);
+        _notifications = new QuotaNotifications(_settings, _usage, () => _wifi.CanCut, ApplyQuotaAction);
         if (_settings.AutoMeasureApplications || _policies.HasByteBudgets)
             Dispatcher.BeginInvoke(_traffic.Start);
         if (startInTray)
@@ -161,6 +162,7 @@ public partial class App : Application
         }
 
         if (restoring) ReportWifi(TextCatalog.Format("WifiRestored"));
+        if (action == QuotaAction.Extend) _notifications!.PlayConfirmation();
         if (MainWindow is MainWindow main) main.RefreshQuotaAfterAction(counter);
         return null;
     }
@@ -170,6 +172,15 @@ public partial class App : Application
         _notifications?.RefreshWifi();
         _tray?.Notify(status);
         if (MainWindow is MainWindow main) main.ShowWifiStatus(status);
+    }
+
+    private void NotifyNetworkSwitch()
+    {
+        if (!_settings.NotifyNetworkChanges || _usage?.DisplayName is not { } name) return;
+        var remaining = _settings.Counter is { LimitBytes: long limit } counter
+            ? TextCatalog.Format("QuotaLeft", TextCatalog.Bytes(Math.Max(0, limit - counter.UsedBytes)))
+            : TextCatalog.Format(_settings.Counter is null ? "NetworkNoCounter" : "NoLimit");
+        _tray?.Notify(TextCatalog.Format("NetworkSwitchedMessage", name, remaining));
     }
 
     private void RestoreWifi()

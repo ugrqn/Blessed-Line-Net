@@ -10,6 +10,8 @@
                        Foreground="{DynamicResource Ink}"/>
             <TextBlock x:Name="Remaining" Margin="0,7,0,12" TextWrapping="Wrap"
                        Foreground="{DynamicResource Muted}"/>
+            <TextBlock x:Name="DownloadInsight" Margin="0,0,0,10" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Muted}" Visibility="Collapsed"/>
             <WrapPanel Orientation="Horizontal">
                 <Button x:Name="ContinueButton" Click="Continue" Content="{DynamicResource L_KeepUsing}"
                         Margin="0,0,8,6" Padding="11,4"/>

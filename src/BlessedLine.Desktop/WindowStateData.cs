@@ -13,6 +13,12 @@ internal sealed class WindowStateData
     public string? PingHost { get; set; }
     public string? AdapterId { get; set; }
     public string Theme { get; set; } = "XP";
+    public int XpPalette { get; set; }
+    public int AeroPalette { get; set; }
+    public bool MiniTrafficIndicators { get; set; } = true;
+    public bool TaskbarQuota { get; set; } = true;
+    public bool TrayStatus { get; set; } = true;
+    public bool NotifyNetworkChanges { get; set; }
     public bool MainDetails { get; set; } = true;
     public bool MiniDetails { get; set; }
     public WifiQuota? ArmedWifi { get; set; }
@@ -24,6 +30,9 @@ internal sealed class WindowStateData
     public bool AutoMeasureApplications { get; set; } = true;
     public bool StartWithWindows { get; set; } = true;
     public int Sound { get; set; }
+    public int? WarningSound { get; set; }
+    public int? LimitSound { get; set; }
+    public int ConfirmationSound { get; set; } = -1;
 }
 
 internal sealed class SettingsStore

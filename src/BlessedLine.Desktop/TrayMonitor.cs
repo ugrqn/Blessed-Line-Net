@@ -45,6 +45,7 @@ internal sealed class TrayMonitor : IDisposable
         {
             if (_settings.WifiRecovery is not null)
             {
+                _tray.UpdateBadge(_usage.DisplayState(_settings.Counter), _settings.TrayStatus);
                 _tray.Update("—", "—", TextCatalog.Format("WifiOff"));
                 return;
             }
@@ -58,7 +59,13 @@ internal sealed class TrayMonitor : IDisposable
                 _dirty |= version != _usage.Generation;
             }
 
-            if (_meter.Read() is not { } sample) { _usage.Discontinuity(); return; }
+            if (_meter.Read() is not { } sample)
+            {
+                _usage.Discontinuity();
+                _tray.UpdateBadge(_usage.DisplayState(_settings.Counter), _settings.TrayStatus);
+                _tray.Update("—", "—", TextCatalog.Format(_meter.Selected is null ? "NoNetwork" : "FindingNetworks"));
+                return;
+            }
             _usage.RecordNetwork(sample);
             var changed = sample.Received > 0 || sample.Sent > 0;
             var notify = false;
@@ -68,11 +75,12 @@ internal sealed class TrayMonitor : IDisposable
                 var result = counter.Add(sample.Received, sample.Sent);
                 _wifi.CheckLimit(counter, previous);
                 if (result is not { } notification) continue;
-                _notifications.Notify(counter, notification, _settings.Sound);
+                _notifications.Notify(counter, notification);
                 notify = true;
             }
 
             var selected = _settings.Counter;
+            _tray.UpdateBadge(_usage.DisplayState(selected), _settings.TrayStatus);
             var remaining = selected?.LimitBytes is { } limit
                 ? TextCatalog.Format("QuotaLeft", TextCatalog.Bytes(Math.Max(0, limit - selected.UsedBytes)))
                 : TextCatalog.Format("NoLimit");
@@ -88,6 +96,8 @@ internal sealed class TrayMonitor : IDisposable
         catch (Exception ex) when (ex is NetworkInformationException or OverflowException)
         {
             _meter.Reset();
+            _usage.Discontinuity();
+            _tray.UpdateBadge(_usage.DisplayState(_settings.Counter), _settings.TrayStatus);
             Debug.WriteLine(ex);
         }
     }

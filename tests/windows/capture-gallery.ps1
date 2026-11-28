@@ -100,7 +100,7 @@ function Stop-ProcessIfRunning($process) {
     }
 }
 
-function Start-Example([string] $theme, [long] $used, [switch] $tray, [switch] $measure) {
+function Start-Example([string] $theme, [long] $used, [switch] $tray, [switch] $measure, [int] $xpPalette = 0) {
     $favorites = @(
         (Join-Path $env:WINDIR 'System32/curl.exe')
         (Join-Path $env:WINDIR 'System32/notepad.exe')
@@ -110,6 +110,7 @@ function Start-Example([string] $theme, [long] $used, [switch] $tray, [switch] $
     @{
         Language = 'tr'
         Theme = $theme
+        XpPalette = $xpPalette
         AutoMeasureApplications = $measure.IsPresent
         StartWithWindows = $tray.IsPresent
         MainDetails = $true
@@ -171,7 +172,7 @@ try {
     Stop-ProcessIfRunning $aero
 }
 
-$classic = Start-Example -theme XP -used 642000000
+$classic = Start-Example -theme XP -used 642000000 -xpPalette 1
 try {
     Save-Window (Wait-ForWindow $classic 'MiniButton') 'xp-dashboard'
 } finally {

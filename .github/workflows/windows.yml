@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       package_version:
-        description: Windows package version to verify, for example 0.7.0
+        description: Windows package version to verify, for example 0.7.1
         type: string
         required: true
 permissions:
@@ -46,7 +46,7 @@ jobs:
         run: |
           $version = $env:BLESSED_PACKAGE_VERSION
           if (!$version) { $version = $env:GITHUB_REF_NAME -replace '^v','' -replace '-preview$','' }
-          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a version like 0.7.0.' }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a version like 0.7.1.' }
           "version=$version" >> $env:GITHUB_OUTPUT
       - name: Get the downloadable package for this release
         if: startsWith(github.ref, 'refs/tags/v') || inputs.package_version != ''
@@ -58,7 +58,7 @@ jobs:
           sparse-checkout: |
             /BlessedLine-${{ steps.package.outputs.version }}-win-${{ matrix.arch }}.7z
             /BlessedLine-${{ steps.package.outputs.version }}-SHA256SUMS.txt
-            /BlessedLine-0.6.2-win-${{ matrix.arch }}.7z
+            /BlessedLine-0.7.0-win-${{ matrix.arch }}.7z
             /BlessedLine-0.5.0-win-${{ matrix.arch }}.7z
           sparse-checkout-cone-mode: false
       - name: Test the packaged executable
@@ -83,7 +83,7 @@ jobs:
         shell: pwsh
         run: |
           if ($env:GITHUB_REF_TYPE -eq 'tag' -or $env:BLESSED_PACKAGE_VERSION) {
-              ./tests/windows/performance-gate.ps1 -Executable $env:BLESSED_EXE -ReferenceArchive 'release-files/BlessedLine-0.6.2-win-${{ matrix.arch }}.7z'
+              ./tests/windows/performance-gate.ps1 -Executable $env:BLESSED_EXE -ReferenceArchive 'release-files/BlessedLine-0.7.0-win-${{ matrix.arch }}.7z'
           } else {
               ./tests/windows/performance-gate.ps1 -Executable $env:BLESSED_EXE
           }
@@ -334,6 +334,15 @@ jobs:
       - name: Verify usage tabs and persistent deletion of the last counter
         shell: pwsh
         run: ./tests/windows/insights.ps1 -Executable $env:BLESSED_EXE
+      - name: Check palettes, sound previews, toggles and saved settings migration
+        shell: pwsh
+        run: |
+          $reference = Join-Path $env:RUNNER_TEMP 'blessed-perf-reference/BlessedLine/BlessedLine.exe'
+          if (Test-Path $reference) {
+              ./tests/windows/presentation.ps1 -Executable $env:BLESSED_EXE -PreviousExecutable $reference
+          } else {
+              ./tests/windows/presentation.ps1 -Executable $env:BLESSED_EXE
+          }
       - name: Open the app in all supported languages
         if: ${{ !cancelled() }}
         shell: pwsh

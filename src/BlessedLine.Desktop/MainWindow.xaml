@@ -43,11 +43,13 @@
                         <Button x:Name="MiniButton" Style="{DynamicResource CaptionButton}" Content="–" Click="ToggleMini" ToolTip="{DynamicResource L_MinimizeTopRight}"/>
                         <Button x:Name="HideButton" Style="{DynamicResource CaptionButton}" Content="×" Click="CloseWindow" ToolTip="{DynamicResource L_HideToTray}"/>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Image x:Name="BrandIcon" Width="17" Height="17" Margin="0,0,5,0"
+                    <DockPanel VerticalAlignment="Center">
+                        <Image x:Name="BrandIcon" DockPanel.Dock="Left" Width="17" Height="17" Margin="0,0,5,0"
                                Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                        <TextBlock Text="BlessedLine" Foreground="{DynamicResource CaptionInk}" FontWeight="Bold" VerticalAlignment="Center"/>
-                    </StackPanel>
+                        <TextBlock Text="BlessedLine" DockPanel.Dock="Left" Foreground="{DynamicResource CaptionInk}" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="MiniNetworkLabel" Foreground="{DynamicResource CaptionInk}" Margin="8,0,5,0"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                    </DockPanel>
                 </DockPanel>
             </Border>
             <DockPanel Margin="12,8,12,8">
@@ -99,8 +101,8 @@
                 </Grid>
                 <Grid x:Name="MiniRates" DockPanel.Dock="Top" Visibility="Collapsed">
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                    <TextBlock FontWeight="Bold"><Run Text="↓ "/><Run Text="{Binding Text, ElementName=DownloadRate, Mode=OneWay}"/></TextBlock>
-                    <TextBlock Grid.Column="1" FontWeight="Bold"><Run Text="↑ "/><Run Text="{Binding Text, ElementName=UploadRate, Mode=OneWay}"/></TextBlock>
+                    <TextBlock x:Name="MiniDownloadLabel" FontWeight="Bold"><Run x:Name="MiniDownloadGlyph" Text="↓ "/><Run Text="{Binding Text, ElementName=DownloadRate, Mode=OneWay}"/></TextBlock>
+                    <TextBlock x:Name="MiniUploadLabel" Grid.Column="1" FontWeight="Bold"><Run x:Name="MiniUploadGlyph" Text="↑ "/><Run Text="{Binding Text, ElementName=UploadRate, Mode=OneWay}"/></TextBlock>
                     <TextBlock Grid.Column="2" FontWeight="Bold" ToolTip="{DynamicResource L_PingTarget}"><Run Text="Ping "/><Run Text="{Binding Text, ElementName=PingValue, Mode=OneWay}"/></TextBlock>
                 </Grid>
                 <TextBlock x:Name="Feedback" DockPanel.Dock="Bottom" FontSize="11" Margin="0,3,0,0" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
@@ -130,24 +132,43 @@
                 </Popup>
                 <Popup x:Name="SettingsPopup" PlacementTarget="{Binding ElementName=SettingsButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
                     <Border Style="{StaticResource Pane}" Padding="12" Width="310">
+                        <ScrollViewer x:Name="SettingsViewport" MaxHeight="345" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel>
                             <TextBlock Text="{DynamicResource L_Language}" Margin="0,0,0,4"/>
                             <ComboBox x:Name="LanguageList" DisplayMemberPath="Name" SelectedValuePath="Code" SelectionChanged="LanguageChanged" Margin="0,0,0,8"/>
                             <TextBlock Text="{DynamicResource L_Theme}" FontWeight="Bold" Margin="0,0,0,4"/>
-                            <StackPanel Orientation="Horizontal">
+                            <WrapPanel>
                                 <RadioButton x:Name="XpThemeOption" GroupName="Theme" Content="{DynamicResource L_ClassicTheme}" Checked="ThemeChanged" Margin="0,3,12,3"/>
                                 <RadioButton x:Name="AeroThemeOption" GroupName="Theme" Content="Windows 7 Aero" Checked="ThemeChanged" Margin="0,3"/>
-                            </StackPanel>
+                            </WrapPanel>
+                            <ComboBox x:Name="PaletteList" Margin="0,5,0,0" SelectionChanged="PaletteChanged"
+                                      AutomationProperties.Name="{DynamicResource L_PaletteDefault}"/>
                             <CheckBox x:Name="PinDetails" Content="{DynamicResource L_AppsInMain}" Click="RememberDetails" Margin="0,10,0,4"/>
                             <CheckBox x:Name="PinMiniDetails" Content="{DynamicResource L_AppsInMini}" Click="RememberDetails" Margin="0,0,0,10"/>
                             <CheckBox x:Name="StartupCheck" Content="{DynamicResource L_StartWithWindows}" Checked="StartupChanged" Unchecked="StartupChanged" Margin="0,0,0,10"/>
                             <CheckBox x:Name="AutoMeasureCheck" Content="{DynamicResource L_AutoMeasure}" Checked="AutoMeasureChanged" Unchecked="AutoMeasureChanged" Margin="0,0,0,10"/>
                             <CheckBox x:Name="UsageColors" Content="{DynamicResource L_UsageColors}" Checked="UsageColorsChanged"
                                       Unchecked="UsageColorsChanged" ToolTip="{DynamicResource L_UsageLegend}" Margin="0,0,0,10"/>
-                            <TextBlock Text="{DynamicResource L_AlertSound}" Margin="0,0,0,4"/>
-                            <DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource L_PreviewSound}" Click="PreviewSound" Margin="4,0,0,0"/>
-                                <ComboBox x:Name="Sounds" SelectionChanged="SoundChanged"><ComboBoxItem Content="{DynamicResource L_StandardSound}"/><ComboBoxItem Content="{DynamicResource L_SoftSound}"/><ComboBoxItem Content="{DynamicResource L_StrongSound}"/></ComboBox></DockPanel>
+                            <Expander x:Name="PresentationOptions" Header="{DynamicResource L_PresentationOptions}">
+                                <StackPanel Margin="4,6,4,0">
+                                    <CheckBox x:Name="MiniTrafficCheck" Click="PresentationChanged" Margin="0,0,0,4"><TextBlock Text="{DynamicResource L_MiniTrafficIndicators}" TextWrapping="Wrap"/></CheckBox>
+                                    <CheckBox x:Name="TaskbarQuotaCheck" Click="PresentationChanged" Margin="0,0,0,4"><TextBlock Text="{DynamicResource L_TaskbarQuota}" TextWrapping="Wrap"/></CheckBox>
+                                    <CheckBox x:Name="TrayStatusCheck" Click="PresentationChanged" Margin="0,0,0,4"><TextBlock Text="{DynamicResource L_TrayStatus}" TextWrapping="Wrap"/></CheckBox>
+                                    <CheckBox x:Name="NetworkNotifyCheck" Click="PresentationChanged" Margin="0,0,0,8"><TextBlock Text="{DynamicResource L_NetworkNotify}" TextWrapping="Wrap"/></CheckBox>
+                                    <ComboBox x:Name="SoundEventList" SelectionChanged="SoundEventChanged" Margin="0,0,0,4" AutomationProperties.Name="{DynamicResource L_AlertSound}">
+                                        <ComboBoxItem Content="{DynamicResource L_QuotaLowTitle}"/><ComboBoxItem Content="{DynamicResource L_LimitReached}"/>
+                                        <ComboBoxItem Content="{DynamicResource L_ConfirmationSound}"/>
+                                    </ComboBox>
+                                    <DockPanel><Button x:Name="PreviewSoundButton" DockPanel.Dock="Right" Content="{DynamicResource L_PreviewSound}" Click="PreviewSound" Margin="4,0,0,0"/>
+                                        <ComboBox x:Name="Sounds" SelectionChanged="SoundChanged" AutomationProperties.Name="{DynamicResource L_AlertSound}">
+                                            <ComboBoxItem Content="{DynamicResource L_SoundOff}"/><ComboBoxItem Content="{DynamicResource L_StandardSound}"/>
+                                            <ComboBoxItem Content="{DynamicResource L_SoftSound}"/><ComboBoxItem Content="{DynamicResource L_StrongSound}"/>
+                                        </ComboBox>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
+                        </ScrollViewer>
                     </Border>
                 </Popup>
                 <DockPanel x:Name="AppsPanel">

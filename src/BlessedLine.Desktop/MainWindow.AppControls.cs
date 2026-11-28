@@ -79,7 +79,7 @@ public partial class MainWindow
     private void OpenInsights(object sender, RoutedEventArgs e)
     {
         if (_insights is not null) { _insights.Activate(); return; }
-        var window = new InsightsWindow(_usage, _settings, () => Save(), GroupApps) { Owner = this };
+        var window = new InsightsWindow(_usage, _settings, Save, GroupApps) { Owner = this };
         _insights = window;
         window.Closed += (_, _) => _insights = null;
         window.Show();
@@ -149,7 +149,7 @@ public partial class MainWindow
             return;
         }
         _appDetails?.Close();
-        var detail = new AppDetailsWindow(row, _policies, _settings.Theme) { Owner = this };
+        var detail = new AppDetailsWindow(row, _policies, _settings) { Owner = this };
         detail.Closed += (_, _) => _appDetails = null;
         _appDetails = detail;
         detail.Show();
@@ -223,7 +223,7 @@ public partial class MainWindow
             _wifiInfo.Activate();
             return;
         }
-        var info = new WifiInfoWindow(_adapter?.Id, _settings.Theme) { Owner = this };
+        var info = new WifiInfoWindow(_adapter?.Id, _settings) { Owner = this };
         info.Closed += (_, _) => _wifiInfo = null;
         _wifiInfo = info;
         info.Show();
