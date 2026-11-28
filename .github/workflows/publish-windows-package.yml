@@ -57,4 +57,7 @@ jobs:
           fi
           printf '%s  %s\n' "$PACKAGE_SHA" "$manifest" | sha256sum --check --strict
           sha256sum --check --strict "$manifest"
-          gh release upload "$RELEASE_TAG" "${packages[@]}" "$manifest" --repo "$GITHUB_REPOSITORY"
+          draft=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          options=()
+          if [[ "$draft" == true ]]; then options+=(--clobber); fi
+          gh release upload "$RELEASE_TAG" "${packages[@]}" "$manifest" "${options[@]}" --repo "$GITHUB_REPOSITORY"

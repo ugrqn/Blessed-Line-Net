@@ -163,29 +163,30 @@ public sealed class UsageHistory(string path)
             name == Sqlite ? NativeLibrary.Load(OperatingSystem.IsWindows() ? "winsqlite3.dll" : "libsqlite3.so.0",
                 assembly, OperatingSystem.IsWindows() ? DllImportSearchPath.System32 : DllImportSearchPath.SafeDirectories) : 0);
 
-        [DllImport(Sqlite, EntryPoint = "sqlite3_open_v2", CallingConvention = CallingConvention.Cdecl)]
+        // WinSQLite uses stdcall on Windows x86. The platform default uses cdecl on Linux.
+        [DllImport(Sqlite, EntryPoint = "sqlite3_open_v2", CallingConvention = CallingConvention.Winapi)]
         internal static extern int Open(byte[] path, out nint db, int flags, nint vfs);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_close", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_close", CallingConvention = CallingConvention.Winapi)]
         internal static extern int Close(nint db);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_exec", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_exec", CallingConvention = CallingConvention.Winapi)]
         internal static extern int Exec(nint db, byte[] sql, nint callback, nint user, nint error);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_prepare_v2", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_prepare_v2", CallingConvention = CallingConvention.Winapi)]
         internal static extern int Prepare(nint db, byte[] sql, int length, out nint statement, nint tail);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_finalize", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_finalize", CallingConvention = CallingConvention.Winapi)]
         internal static extern int Finalize(nint statement);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_reset", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_reset", CallingConvention = CallingConvention.Winapi)]
         internal static extern int Reset(nint statement);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_step", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_step", CallingConvention = CallingConvention.Winapi)]
         internal static extern int Step(nint statement);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_errmsg", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_errmsg", CallingConvention = CallingConvention.Winapi)]
         internal static extern nint Error(nint db);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_bind_int64", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_bind_int64", CallingConvention = CallingConvention.Winapi)]
         internal static extern int BindNumber(nint statement, int index, long value);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_bind_text", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_bind_text", CallingConvention = CallingConvention.Winapi)]
         internal static extern int BindText(nint statement, int index, byte[] text, int length, nint destroy);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_column_int64", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_column_int64", CallingConvention = CallingConvention.Winapi)]
         internal static extern long Number(nint statement, int index);
-        [DllImport(Sqlite, EntryPoint = "sqlite3_column_text", CallingConvention = CallingConvention.Cdecl)]
+        [DllImport(Sqlite, EntryPoint = "sqlite3_column_text", CallingConvention = CallingConvention.Winapi)]
         internal static extern nint Text(nint statement, int index);
     }
 }

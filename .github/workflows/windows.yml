@@ -48,6 +48,7 @@ jobs:
           path: release-files
           sparse-checkout: |
             /*.7z
+            /*-SHA256SUMS.txt
           sparse-checkout-cone-mode: false
       - name: Test the packaged executable
         if: startsWith(github.ref, 'refs/tags/v') || inputs.package_version != ''
@@ -56,8 +57,13 @@ jobs:
           $version = $env:BLESSED_PACKAGE_VERSION
           if (!$version) { $version = $env:GITHUB_REF_NAME -replace '^v','' -replace '-preview$','' }
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a version like 0.7.0.' }
-          $archive = "release-files/BlessedLine-$version-win-${{ matrix.arch }}.7z"
-          Get-FileHash $archive -Algorithm SHA256
+          $name = "BlessedLine-$version-win-${{ matrix.arch }}.7z"
+          $archive = "release-files/$name"
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash
+          $pattern = '^([a-f0-9]{64})  ' + [regex]::Escape($name) + '$'
+          $entry = @(Get-Content "release-files/BlessedLine-$version-SHA256SUMS.txt" | Where-Object { $_ -match $pattern })
+          if ($entry.Count -ne 1 -or $entry[0] -notmatch $pattern -or $hash -ine $Matches[1]) { throw "Package checksum mismatch for $name." }
+          Write-Host "$name SHA-256 $hash"
           & 7z x $archive -oportable
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $exe = (Resolve-Path 'portable/BlessedLine/BlessedLine.exe').Path
