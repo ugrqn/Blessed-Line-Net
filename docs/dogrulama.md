@@ -1,5 +1,45 @@
 # Doğrulama kaydı
 
+## BlessedLine 0.7.0
+
+Her iki taşınabilir Windows arşivi Windows Server 2025 üzerinde ayıklanıp çalıştırıldı. x86 paketi Windows’un 32 bit uyumluluk katmanında çalıştı. 29 çekirdek testi ve her mimaride 32 uygulama kontrolü geçti. Windows testleri ilk açılış, eski sayaç ayarları, tepsi, küçük panel, kota uyarısı, XP Klasik ve Aero, standart kullanıcı görünümü, uygulama bazlı trafik ve kuralları kapsadı. Yeni Kullanım penceresinin metinleri Türkçe ve İngilizce hazırlandı. Diğer dokuz dil, yeni metinlerde İngilizceye döner.
+
+Yayın adayında 32 bit WinSQLite çağrı biçimi düzeltildi. Geçmiş ekranının açılması ve gerçek bir indirme kaydının süreç kapandıktan sonra da erişilebilir kalması iki pakette yeniden doğrulandı. [Windows paket testi](https://github.com/ugrqn/Blessed-Line-Net/actions/runs/46180573885) · [WinSQLite çalışma zamanı bildirimleri](https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/winsqlite/winsqlite3.h)
+
+| Ölçüt | Windows x64 | Windows x86 |
+|---|---:|---:|
+| En yüksek BlessedLine çalışma kümesi | 95,00 MiB | 94,99 MiB |
+| Canlı ölçüm yardımcısı ve geçmiş ekranı | 95,00 MiB | 94,99 MiB |
+| Ana pencere ve bağlantı bekleyen yardımcı | 94,98 MiB | 94,98 MiB |
+| Başlangıç süresi, 0.6.2 → 0.7.0 | 1.996 → 944 ms | 4.264 → 981 ms |
+| Başlangıç RAM, 0.6.2 → 0.7.0 | 75,00 → 74,97 MiB | 75,00 → 75,00 MiB |
+| Boş tepsi RAM, 0.6.2 → 0.7.0 | 73,12 → 74,99 MiB | 61,93 → 67,61 MiB |
+| Boş tepsi CPU, 0.6.2 → 0.7.0 | %0,18 → %0,30 | %0,12 → %0,30 |
+| QoS işlemi sırasında geçici Windows PowerShell | 88,52 MiB | 87,27 MiB |
+| 0.6.2 indirme arşivi | 49,98 MB | 45,35 MB |
+| 0.7.0 indirme arşivi | 49,70 MB | 45,37 MB |
+| 0.7.0 ayıklanmış klasör | 170,34 MB | 159,98 MB |
+
+Boşta ve canlı ölçüm senaryoları yaklaşık 100 ms aralıkla örneklendi. CPU değeri çalıştırıcının mantıksal işlemcilerine göre normalize edildi. Önceki sürüm ve yeni sürüm aynı çalıştırıcıda sırayla çalıştırıldı. Geçici Windows PowerShell işlemi, BlessedLine süreçlerinden ayrı ölçüldü. İndirme boyutları 1 MB = 1.000.000 bayt üzerinden hesaplandı.
+
+| Yenilik | Doğrulama |
+|---|---|
+| 1. Ağ başına kota ve ağ eşleme | Windows test ağında eski sayaç okunup mevcut profile taşındı. İki SSID arasında geçiş ve eşleme için fiziksel Wi-Fi doğrulaması gerekiyor. |
+| 2. Saatlik ve günlük geçmiş | Saatlik/günlük birleştirme çekirdek testiyle, Geçmiş sekmesi Windows arayüz testiyle kontrol edildi. |
+| 3. GSB karşılaştırması | Windows ekranında 1.000 ve 999 MB girişleriyle portal azalışı 1 MB hesaplandı. GSB portal hesabı kullanılmadı. |
+| 4. CSV | Çekirdek testi indirme/yükleme sütunlarını, ağın yerel kimlikle temsilini ve formül başlangıçlarının temizlenmesini doğruladı. |
+| 5. Uygulama grupları | Windows ekranında gruplama değiştirildi. Mevcut uygulama kural testleri aynı EXE’nin ağ erişimini doğruladı. |
+| 6. En çok harcayan uygulamalar | Sıralama sekmesi açıldı. Gerçek bir indirmeden kalan uygulama toplamı süreç kapandıktan sonra yerel SQLite deposundan okundu. |
+| 7. Ping, kayıp ve dalgalanma | Windows’ta Ping sekmesi açıldı. Kayıp ve dalgalanma çekirdek testinde örneklerle hesaplandı. |
+| 8. Yük altında gecikme | Boşta/yüklü örnek ayrımı çekirdek testinde kontrol edildi. Gerçek gecikme farkı bağlantıya ve ağ geçidine bağlı. |
+| 9. Uyarlanabilir örnekleme | Windows’ta tepsi, pencere, canlı ölçüm ve kota uyarısı akışları çalıştırıldı. Ağ olayları aktif örnekleme süresini yeniden seçiyor. |
+| 10. Sınırlı geçmiş deposu | Çekirdek testi verilerin daha seyrek zaman aralıklarına taşındığını ve eski verinin temizlendiğini doğruladı. |
+| 11. Ölçüm kalitesi | İşaretlerin saatlik/günlük toplamlarda korunduğu çekirdek testinde görüldü. Windows’ta kasıtlı ETW kayıt kaybı oluşturulmadı. |
+| 12. Performans kapısı | İndirilen iki Windows paketinde başlangıç, boş tepsi ve gerçek ölçüm yardımcısıyla geçmiş ekranı örneklendi. |
+| 13. Sayaç silme | Son sayaç Windows onay penceresinden silindi. Yeni sayaç düğmesi yeniden başlatmadan sonra da görünür kaldı. |
+
+Fiziksel Wi-Fi ağları arasında geçiş, radyo kapatma ve geri bağlanma, canlı GSB portalı ve %125/%150 sistem ekran ölçekleri için doğrulama bekliyor. GitHub profil düzenlemesi bağlı hesabın HTTP 403 yetki yanıtına takıldı. [Sürüm ve sağlama toplamları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.0-preview) · [Galeri](gallery/)
+
 ## BlessedLine 0.6.2
 
 Temiz Windows açılışında ana pencere açıldı. Sayaç 1.000 MB kota ve 100 MB uyarı payıyla kaydedildi. Yerel Wi-Fi kesme seçeneği kapalıydı. Windows Başlangıç klasöründeki BlessedLine kısayolunun görünen adı, simgesi, EXE hedefi ve tepsi parametresi doğrulandı. Eski Başlangıç kaydının taşınması ve Ayarlar’dan devre dışı bırakıp geri açma da test edildi.
