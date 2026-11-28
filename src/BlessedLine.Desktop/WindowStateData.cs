@@ -8,6 +8,9 @@ internal sealed class WindowStateData
 {
     public Counter? Counter { get; set; }
     public List<Counter>? SavedCounters { get; set; }
+    public List<NetworkProfile> NetworkProfiles { get; set; } = [];
+    public bool GroupApplications { get; set; }
+    public string? PingHost { get; set; }
     public string? AdapterId { get; set; }
     public string Theme { get; set; } = "XP";
     public bool MainDetails { get; set; } = true;

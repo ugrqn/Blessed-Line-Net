@@ -133,9 +133,9 @@ internal sealed class AppPolicyController(WindowStateData state, SettingsStore s
         finally { _gate.Release(); }
     }
 
-    internal void MeasureInTray()
+    internal (string Status, AppTraffic[] Traffic)? MeasureInTray()
     {
-        if (!HasByteBudgets || measurement.Drain() is not { } reading) return;
+        if (measurement.Drain() is not { } reading) return null;
         foreach (var item in reading.Traffic)
         {
             var key = item.Path ?? "";
@@ -144,6 +144,7 @@ internal sealed class AppPolicyController(WindowStateData state, SettingsStore s
             _trayTotals[key] = new(key.Length == 0 ? null : key, old.Received + item.Received, old.Sent + item.Sent);
         }
         Observe(reading.Traffic);
+        return reading;
     }
 
     internal AppTraffic[] TakeTrayTotals()

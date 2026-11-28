@@ -20,6 +20,7 @@ public partial class App : Application
     private TrafficMeasurement? _traffic;
     private WifiControl? _wifi;
     private AppPolicyController? _policies;
+    private UsageMonitor? _usage;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -58,15 +59,16 @@ public partial class App : Application
 
         TextCatalog.Select(_settings.Language);
         _settings.SavedCounters?.RemoveAll(counter => counter is null);
-        var firstCounter = _settings.SavedCounters is not { Count: > 0 } && _settings.Counter is null;
-        if (_settings.SavedCounters is not { Count: > 0 })
+        var firstCounter = _settings.SavedCounters is null && _settings.Counter is null;
+        if (_settings.SavedCounters is null)
             _settings.SavedCounters = [_settings.Counter ?? new Counter
             {
                 Name = TextCatalog.Format("TotalCounter"),
                 LimitBytes = 1_000_000_000
             }];
         _settings.Counter = _settings.SavedCounters.FirstOrDefault(counter => counter.Id == _settings.Counter?.Id)
-            ?? _settings.SavedCounters[0];
+            ?? _settings.SavedCounters.FirstOrDefault();
+        _settings.NetworkProfiles ??= [];
         if (firstCounter && _startupError is null)
         {
             try { _store.Save(_settings); }
@@ -82,12 +84,13 @@ public partial class App : Application
         _settings.AppRules = new(_settings.AppRules ?? [], StringComparer.OrdinalIgnoreCase);
         _policies = new AppPolicyController(_settings, _store, _traffic);
         _policies.Failed += message => _tray.Notify(message);
+        _usage = new UsageMonitor(_settings, _meter);
         _wifi = new WifiControl(_settings, _store, _meter, ReportWifi);
         _notifications = new QuotaNotifications(_settings, () => _wifi.CanCut, ApplyQuotaAction);
         if (_settings.AutoMeasureApplications || _policies.HasByteBudgets)
             Dispatcher.BeginInvoke(_traffic.Start);
         if (startInTray)
-            _monitor = new TrayMonitor(_settings, _store, _meter, _tray, _notifications, _wifi, _policies);
+            _monitor = new TrayMonitor(_settings, _store, _meter, _tray, _notifications, _wifi, _policies, _usage);
         else
             ShowWindow(mini: false);
     }
@@ -117,7 +120,7 @@ public partial class App : Application
 
         _monitor?.Dispose();
         _monitor = null;
-        var window = new MainWindow(_settings, _store, _meter, _tray!, _notifications!, _traffic!, _wifi!, _policies!, mini, _startupError);
+        var window = new MainWindow(_settings, _store, _meter, _tray!, _notifications!, _traffic!, _wifi!, _policies!, _usage!, mini, _startupError);
         MainWindow = window;
         window.Closed += (_, _) => Shutdown();
         window.Show();
@@ -188,6 +191,7 @@ public partial class App : Application
         _restore?.Dispose();
         _monitor?.Dispose();
         _traffic?.Dispose();
+        _usage?.Flush();
         _notifications?.Dispose();
         _tray?.Dispose();
         if (_ownsInstance) _instance?.ReleaseMutex();

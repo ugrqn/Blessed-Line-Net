@@ -12,6 +12,7 @@ public partial class MainWindow
 {
     private AppDetailsWindow? _appDetails;
     private WifiInfoWindow? _wifiInfo;
+    private InsightsWindow? _insights;
     private readonly Ping _ping = new();
     private bool _pingPending, _quickPolicyPending;
     private string _sortProperty = nameof(ApplicationRow.Name);
@@ -28,6 +29,7 @@ public partial class MainWindow
             AddAppRow(path);
         }
         SortApps();
+        GroupApps();
         UpdateAppRows(_policies.TakeTrayTotals(), 0);
     }
 
@@ -62,6 +64,25 @@ public partial class MainWindow
             if (_sortProperty != nameof(ApplicationRow.Name))
                 view.SortDescriptions.Add(new SortDescription(nameof(ApplicationRow.Name), ListSortDirection.Ascending));
         }
+    }
+
+    private void GroupApps()
+    {
+        if (CollectionViewSource.GetDefaultView(_rows) is not ListCollectionView view) return;
+        using (view.DeferRefresh())
+        {
+            view.GroupDescriptions.Clear();
+            if (_settings.GroupApplications) view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ApplicationRow.GroupName)));
+        }
+    }
+
+    private void OpenInsights(object sender, RoutedEventArgs e)
+    {
+        if (_insights is not null) { _insights.Activate(); return; }
+        var window = new InsightsWindow(_usage, _settings, () => Save(), GroupApps) { Owner = this };
+        _insights = window;
+        window.Closed += (_, _) => _insights = null;
+        window.Show();
     }
 
     private void SortApplicationColumn(object sender, DataGridSortingEventArgs e)
@@ -165,22 +186,34 @@ public partial class MainWindow
     {
         if (_quit || _pingPending || !IsVisible || _adapter is null) return;
         _pingPending = true;
+        var generation = _usage.Generation;
+        var custom = _settings.PingHost;
+        var down = _usage.DownloadRate;
+        var up = _usage.UploadRate;
+        long? value = null;
+        var attempted = false;
         try
         {
-            var adapter = _adapter;
-            var gateway = adapter.Interface.GetIPProperties().GatewayAddresses
+            var gateway = _adapter.Interface.GetIPProperties().GatewayAddresses
                 .Select(entry => entry.Address)
                 .FirstOrDefault(address => !address.Equals(System.Net.IPAddress.Any) && !address.Equals(System.Net.IPAddress.IPv6Any));
-            if (gateway is null) { PingValue.Text = "—"; return; }
-            var result = await _ping.SendPingAsync(gateway, 1250);
-            if (!_quit && _adapter == adapter)
-                PingValue.Text = result.Status == IPStatus.Success ? $"{result.RoundtripTime:N0} ms" : "—";
+            var target = System.Net.IPAddress.TryParse(custom, out var address) ? address : gateway;
+            if (target is null) return;
+            attempted = true;
+            var result = await _ping.SendPingAsync(target, 1250);
+            if (result.Status == IPStatus.Success) value = result.RoundtripTime;
         }
-        catch (Exception ex) when (ex is PingException or NetworkInformationException or ObjectDisposedException or InvalidOperationException)
+        catch (Exception ex) when (ex is PingException or NetworkInformationException or ObjectDisposedException or InvalidOperationException) { }
+        finally
         {
-            if (!_quit) PingValue.Text = "—";
+            _pingPending = false;
+            if (!_quit && _usage.Generation == generation && _settings.PingHost == custom)
+            {
+                if (attempted) _usage.Pings.Add(new(DateTimeOffset.Now, value, down, up));
+                PingValue.Text = value is long ms ? $"{ms:N0} ms" : "—";
+                PingValue.ToolTip = custom ?? T("PingTarget");
+            }
         }
-        finally { _pingPending = false; }
     }
 
     private void OpenWifiInfo(object sender, RoutedEventArgs e)

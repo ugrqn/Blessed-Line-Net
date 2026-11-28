@@ -53,6 +53,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $exe = (Resolve-Path 'portable/BlessedLine/BlessedLine.exe').Path
           "BLESSED_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Check live measurement, startup and history performance
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+              ./tests/windows/performance-gate.ps1 -Executable $env:BLESSED_EXE -ReferenceArchive 'release-files/BlessedLine-0.6.2-win-${{ matrix.arch }}.7z'
+          } else {
+              ./tests/windows/performance-gate.ps1 -Executable $env:BLESSED_EXE
+          }
       - name: Exercise live app controls, WLAN UI and working-set budget
         if: ${{ !cancelled() }}
         shell: pwsh

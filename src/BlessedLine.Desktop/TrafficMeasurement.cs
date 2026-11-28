@@ -7,12 +7,13 @@ internal sealed class TrafficMeasurement : IDisposable
     private ApplicationTraffic? _direct;
     private TrafficHelper? _helper;
     internal bool Elevated { get; } = IsAdministrator();
-    internal bool CanStart => Elevated ? _direct is null || _direct.Failed : _helper is null || _helper.Finished || !_helper.Capturing;
+    private bool CaptureDirectly => Elevated && !Environment.GetCommandLineArgs().Contains("--isolated-measurement");
+    internal bool CanStart => CaptureDirectly ? _direct is null || _direct.Failed : _helper is null || _helper.Finished || !_helper.Capturing;
 
     internal void Start()
     {
         if (!CanStart) return;
-        if (Elevated)
+        if (CaptureDirectly)
         {
             _direct?.Dispose();
             _direct = new ApplicationTraffic();

@@ -163,6 +163,19 @@ internal sealed class ApplicationTraffic : IDisposable
 
 internal static class ApplicationName
 {
+    public static string GroupFromName(string name) => name.ToLowerInvariant() switch
+    {
+        "chrome" or "chrome_crashpad_handler" or "chrome_proxy" => "Chrome",
+        "msedge" or "msedge_proxy" => "Edge",
+        "firefox" or "firefox-bin" or "firefoxcrashreporter" => "Firefox",
+        "steam" or "steamwebhelper" or "steamservice" => "Steam",
+        "discord" or "discordcanary" or "discordptb" => "Discord",
+        "riotclientservices" or "riotclientux" or "riotclientuxrender" => "Riot Client",
+        "ms-teams" or "teams" or "msteams" => "Teams",
+        "whatsapp" or "whatsapp.root" or "whatsapp.desktop" => "WhatsApp",
+        _ => name
+    };
+
     public static string FromPath(string? path)
     {
         if (path is null) return "Atfedilemeyen";

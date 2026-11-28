@@ -13,11 +13,13 @@ public sealed class ApplicationRow : INotifyPropertyChanged
         Path = path;
         CanControl = ApplicationPolicy.IsControllable(path);
         Name = ApplicationName.FromPath(path);
+        GroupName = ApplicationName.GroupFromName(System.IO.Path.GetFileNameWithoutExtension(path) ?? Name);
         _fallback = fallback;
     }
 
     public string? Path { get; }
     public string Name { get; }
+    public string GroupName { get; }
     public bool CanControl { get; }
     public bool Favorite { get; private set; }
     public bool IsBlocked { get; private set; }

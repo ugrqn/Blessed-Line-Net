@@ -28,6 +28,9 @@ public partial class MainWindow : Window
     private readonly TrafficMeasurement _measurement;
     private readonly WifiControl _wifi;
     private readonly AppPolicyController _policies;
+    private readonly UsageMonitor _usage;
+    private int _networkChanged;
+    private bool _syncingCounters;
     private bool _syncingWifi;
     private bool _quit, _discoveryPending, _sessionEnding;
     private string _measureStatus = "ConnectionsOnly";
@@ -46,10 +49,10 @@ public partial class MainWindow : Window
     private double _quotaFraction;
     private TimeSpan? _lastAppSample;
     private TimeSpan _lastSave;
-    private Counter Current => (Counter?)Counters.SelectedItem ?? _counters[0];
+    private Counter? Current => (Counter?)Counters.SelectedItem;
 
     internal MainWindow(WindowStateData settings, SettingsStore store, AdapterMeter meter, TrayMenu tray,
-        QuotaNotifications notifications, TrafficMeasurement measurement, WifiControl wifi, AppPolicyController policies, bool mini, string? startupError)
+        QuotaNotifications notifications, TrafficMeasurement measurement, WifiControl wifi, AppPolicyController policies, UsageMonitor usage, bool mini, string? startupError)
     {
         _settings = settings;
         _store = store;
@@ -59,6 +62,7 @@ public partial class MainWindow : Window
         _measurement = measurement;
         _wifi = wifi;
         _policies = policies;
+        _usage = usage;
         _mini = mini;
         _startupError = startupError;
         using var fallback = ApplicationIcon.Stock(2);
@@ -87,7 +91,7 @@ public partial class MainWindow : Window
         ApplyLanguage();
         foreach (var counter in _settings.SavedCounters!)
             _counters.Add(counter);
-        Counters.SelectedItem = _counters.FirstOrDefault(item => item.Id == _settings.Counter?.Id) ?? _counters[0];
+        Counters.SelectedItem = _counters.FirstOrDefault(item => item.Id == _settings.Counter?.Id) ?? _counters.FirstOrDefault();
         PinDetails.IsChecked = _settings.MainDetails;
         PinMiniDetails.IsChecked = _settings.MiniDetails;
         Sounds.SelectedIndex = Math.Clamp(_settings.Sound, 0, Sounds.Items.Count - 1);
@@ -99,6 +103,8 @@ public partial class MainWindow : Window
         _details = _mini ? _settings.MiniDetails : _settings.MainDetails || Environment.GetCommandLineArgs().Contains("--handoff");
         SetupAppControls();
         _ready = true;
+        _usage.ProfileChanged += SyncNetworkCounters;
+        NetworkChange.NetworkAddressChanged += NetworkChanged;
         ApplyLayout();
         SetCounterFields();
         RefreshAdapters();
@@ -138,6 +144,7 @@ public partial class MainWindow : Window
             else
                 _meter.Select(selected);
 
+            _usage.RefreshNetwork(selected);
             if (selected is not null)
                 _settings.AdapterId = selected.Id;
             else
@@ -151,12 +158,33 @@ public partial class MainWindow : Window
         }
     }
 
+    private void NetworkChanged(object? sender, EventArgs args)
+    {
+        if (Interlocked.Exchange(ref _networkChanged, 1) != 0) return;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!_quit) _timer.Interval = TimeSpan.FromSeconds(1);
+        }));
+    }
+
+    private void SyncNetworkCounters()
+    {
+        _syncingCounters = true;
+        foreach (var counter in _settings.SavedCounters!)
+            if (!_counters.Contains(counter)) _counters.Add(counter);
+        Counters.SelectedItem = _settings.Counter;
+        _syncingCounters = false;
+        _pendingSave = true;
+        SetCounterFields();
+    }
+
     private void AdapterChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_ready || _refreshing)
             return;
         ClearArming();
         ChangeAdapter(Adapters.SelectedItem as AdapterChoice);
+        _usage.RefreshNetwork(_adapter);
         Save();
     }
 
@@ -170,7 +198,7 @@ public partial class MainWindow : Window
 
     private void Sample()
     {
-        if (++_ticks % 5 == 0 || _adapter is null)
+        if (++_ticks % 5 == 0 || Interlocked.Exchange(ref _networkChanged, 0) != 0 || _adapter is null)
             RefreshAdapters();
         if (_settings.WifiRecovery is null && _adapter is { } adapter)
             SampleAdapter(adapter);
@@ -182,6 +210,9 @@ public partial class MainWindow : Window
         }
 
         var reading = _measurement.Drain();
+        _usage.RecordApps(reading, _settings.AutoMeasureApplications || _policies.HasByteBudgets);
+        _usage.Flush(force: false);
+        _timer.Interval = TimeSpan.FromSeconds(IsVisible || _usage.NearQuota ? 1 : _usage.DownloadRate + _usage.UploadRate > 5000 ? 3 : 6);
         if (reading is { } measurement)
         {
             var elapsed = _lastAppSample is { } last ? (_clock.Elapsed - last).TotalSeconds : 0;
@@ -205,14 +236,16 @@ public partial class MainWindow : Window
             {
                 DownloadRate.Text = UploadRate.Text = "—";
                 NetworkStatus.Text = T("AdapterPreparing", adapter.Label);
+                _usage.Discontinuity();
                 return;
             }
 
-            NetworkStatus.Text = T("AdapterMeasuring", adapter.Label);
+            _usage.RecordNetwork(sample);
+            NetworkStatus.Text = T("AdapterMeasuring", _usage.NetworkName ?? adapter.Label);
             DownloadRate.Text = TextCatalog.Bytes((long)(sample.Received / sample.Elapsed.TotalSeconds)) + T("PerSecond");
             UploadRate.Text = TextCatalog.Bytes((long)(sample.Sent / sample.Elapsed.TotalSeconds)) + T("PerSecond");
 
-            foreach (var counter in _counters)
+            foreach (var counter in _counters.Where(_usage.Covers))
             {
                 var previous = counter.UsedBytes;
                 var notification = counter.Add(sample.Received, sample.Sent);
@@ -297,15 +330,16 @@ public partial class MainWindow : Window
 
     private void CounterChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_ready) return;
+        if (!_ready || _syncingCounters) return;
         SetCounterFields();
         Save();
     }
 
     private void SetCounterFields()
     {
-        WarningInput.Text = (Current.WarningBeforeBytes / 1_000_000m).ToString("0.######", TextCatalog.Culture);
-        LimitInput.Text = Current.LimitBytes is long limit
+        if (Current is not { } counter) { UpdateQuota(); return; }
+        WarningInput.Text = (counter.WarningBeforeBytes / 1_000_000m).ToString("0.######", TextCatalog.Culture);
+        LimitInput.Text = counter.LimitBytes is long limit
             ? (limit / 1_000_000m).ToString("0.######", TextCatalog.Culture)
             : "";
         UpdateQuota();
@@ -313,7 +347,14 @@ public partial class MainWindow : Window
 
     private void UpdateQuota()
     {
-        var counter = Current;
+        var current = Current;
+        EmptyCounterPanel.Visibility = current is null ? Visibility.Visible : Visibility.Collapsed;
+        QuotaPanel.Visibility = current is null ? Visibility.Collapsed : Visibility.Visible;
+        if (current is not { } counter)
+        {
+            QuotaHint.Text = T("NoLimit");
+            return;
+        }
         _quotaFraction = QuotaProgress.Fraction(counter.UsedBytes, counter.LimitBytes);
         QuotaText.Text = counter.LimitBytes is long limit
             ? T("TotalUsage") + $" · {TextCatalog.Bytes(counter.UsedBytes)} / {TextCatalog.Bytes(limit)}"
@@ -372,74 +413,72 @@ public partial class MainWindow : Window
         dialog.Loaded += (_, _) => { name.SelectAll(); name.Focus(); };
         if (dialog.ShowDialog() != true) return;
 
-        var counter = new Counter
+        var selectedName = string.IsNullOrWhiteSpace(name.Text) ? T("NewCounter") : name.Text.Trim();
+        var selectedDirection = direction.SelectedIndex switch
         {
-            Name = string.IsNullOrWhiteSpace(name.Text) ? T("NewCounter") : name.Text.Trim(),
-            Direction = direction.SelectedIndex switch
-            {
-                1 => TrafficDirection.Download,
-                2 => TrafficDirection.Upload,
-                _ => TrafficDirection.Both
-            }
+            1 => TrafficDirection.Download,
+            2 => TrafficDirection.Upload,
+            _ => TrafficDirection.Both
         };
+        var counter = _usage.AddCounter(selectedName, selectedDirection);
         _counters.Add(counter);
         Counters.SelectedItem = counter;
     }
 
     private void DeleteCounter(object sender, RoutedEventArgs e)
     {
-        var counter = Current;
-        if (_counters.Count == 1)
-        {
-            QuotaPopup.IsOpen = false;
-            Feedback.Text = T("LastCounter");
-            return;
-        }
+        if (Current is not { } counter) return;
         QuotaPopup.IsOpen = false;
         if (MessageBox.Show(this, T("DeleteCounter", counter.Name), "BlessedLine", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes ||
             (_settings.WifiRecovery?.Counter == counter.Id && !RestoreWifi())) return;
-        Counters.SelectedItem = _counters.First(item => item != counter);
+        _syncingCounters = true;
         _counters.Remove(counter);
+        Counters.SelectedItem = _counters.FirstOrDefault(_usage.Covers);
+        _syncingCounters = false;
         if (_wifiQuota?.Counter == counter.Id) ClearArming();
+        SetCounterFields();
         Save();
     }
 
     private void PauseCounter(object sender, RoutedEventArgs e)
     {
-        Current.State = Current.State == CounterState.Paused ? CounterState.Running : CounterState.Paused;
+        if (Current is not { } counter) return;
+        counter.State = counter.State == CounterState.Paused ? CounterState.Running : CounterState.Paused;
         UpdateQuota();
         Save();
     }
 
     private void ResetCounter(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show(this, T("ResetCounter", Current.Name), "BlessedLine", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes ||
-            (_settings.WifiRecovery?.Counter == Current.Id && !RestoreWifi())) return;
+        if (Current is not { } counter) return;
+        if (MessageBox.Show(this, T("ResetCounter", counter.Name), "BlessedLine", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes ||
+            (_settings.WifiRecovery?.Counter == counter.Id && !RestoreWifi())) return;
         ClearArming();
-        Current.Reset();
+        counter.Reset();
         UpdateQuota();
         Save();
     }
 
     private void SetLimit(object sender, RoutedEventArgs e)
     {
+        if (Current is not { } counter) return;
         try
         {
             long? limit = string.IsNullOrWhiteSpace(LimitInput.Text) ? null : Units.ParseMegabytes(LimitInput.Text, TextCatalog.Culture);
             var warning = string.IsNullOrWhiteSpace(WarningInput.Text)
                 ? 0 : Units.ParseMegabytes(WarningInput.Text, TextCatalog.Culture, allowZero: true);
-            if (_settings.WifiRecovery?.Counter == Current.Id &&
-                (limit is null || Current.UsedBytes < limit) && !RestoreWifi()) return;
-            if (limit is null && _wifiQuota?.Counter == Current.Id) ClearArming();
-            if (Current.LimitBytes != limit)
+            if (_settings.WifiRecovery?.Counter == counter.Id &&
+                (limit is null || counter.UsedBytes < limit) && !RestoreWifi()) return;
+            if (limit is null && _wifiQuota?.Counter == counter.Id) ClearArming();
+            if (counter.LimitBytes != limit)
             {
-                Current.LimitDelivered = false;
-                Current.WarningDelivered = false;
+                counter.LimitDelivered = false;
+                counter.WarningDelivered = false;
             }
-            else if (Current.WarningBeforeBytes != warning)
-                Current.WarningDelivered = false;
-            Current.LimitBytes = limit;
-            Current.WarningBeforeBytes = warning;
+            else if (counter.WarningBeforeBytes != warning)
+                counter.WarningDelivered = false;
+            counter.LimitBytes = limit;
+            counter.WarningBeforeBytes = warning;
             UpdateQuota();
             Save();
             Feedback.Text = limit.HasValue ? T("LimitUpdated") : T("LimitRemoved");
@@ -454,17 +493,18 @@ public partial class MainWindow : Window
 
     private void ExtendLimit(object sender, RoutedEventArgs e)
     {
+        if (Current is not { } counter) return;
         try
         {
-            if (Current.LimitBytes is not long currentLimit) return;
+            if (counter.LimitBytes is not long currentLimit) return;
             var extended = checked(currentLimit + QuotaStep);
-            if (extended <= Current.UsedBytes && _settings.WifiRecovery?.Counter == Current.Id)
+            if (extended <= counter.UsedBytes && _settings.WifiRecovery?.Counter == counter.Id)
             {
                 Feedback.Text = T("QuotaNeedsLargerExtension");
                 return;
             }
-            if (Current.UsedBytes < extended && _settings.WifiRecovery?.Counter == Current.Id && !RestoreWifi()) return;
-            Current.Extend(QuotaStep);
+            if (counter.UsedBytes < extended && _settings.WifiRecovery?.Counter == counter.Id && !RestoreWifi()) return;
+            counter.Extend(QuotaStep);
             SetCounterFields();
             Save();
         }
@@ -473,10 +513,11 @@ public partial class MainWindow : Window
 
     private void LowerLimit(object sender, RoutedEventArgs e)
     {
-        if (Current.LimitBytes is not long limit || limit <= QuotaStep) return;
-        Current.LimitBytes = limit - QuotaStep;
-        Current.LimitDelivered = false;
-        Current.WarningDelivered = false;
+        if (Current is not { } counter) return;
+        if (counter.LimitBytes is not long limit || limit <= QuotaStep) return;
+        counter.LimitBytes = limit - QuotaStep;
+        counter.LimitDelivered = false;
+        counter.WarningDelivered = false;
         SetCounterFields();
         Save();
         NotifyCurrentThreshold();
@@ -485,15 +526,16 @@ public partial class MainWindow : Window
 
     private void NotifyCurrentThreshold()
     {
-        if (Current.EvaluateThreshold() is not { } notification) return;
-        Feedback.Text = _notifications.Notify(Current, notification, _settings.Sound);
+        if (Current is not { } counter) return;
+        if (counter.EvaluateThreshold() is not { } notification) return;
+        Feedback.Text = _notifications.Notify(counter, notification, _settings.Sound);
         Save();
     }
 
     private void ArmBlock(object sender, RoutedEventArgs e)
     {
         if (!_ready || _syncingWifi) return;
-        var counter = Current;
+        if (Current is not { } counter || !_usage.Covers(counter)) return;
         if (_settings.WifiRecovery is not null || counter.LimitBytes is not > 0 || counter.UsedBytes >= counter.LimitBytes ||
             _adapter?.Interface.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 ||
             !Guid.TryParse(_adapter.Id, out var adapter))
@@ -513,7 +555,7 @@ public partial class MainWindow : Window
         QuotaPopup.IsOpen = false;
         var answer = MessageBox.Show(this, T("ConfirmWifiOff"),
             "BlessedLine · Wi-Fi", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (answer != MessageBoxResult.Yes || Current.Id != counter.Id ||
+        if (answer != MessageBoxResult.Yes || Current?.Id != counter.Id ||
             !Guid.TryParse(_adapter?.Id, out var selected) || selected != adapter)
         {
             ClearArming();
@@ -822,6 +864,8 @@ public partial class MainWindow : Window
             return;
         }
         _quit = true;
+        NetworkChange.NetworkAddressChanged -= NetworkChanged;
+        _usage.ProfileChanged -= SyncNetworkCounters;
         _timer.Stop();
         _ping.Dispose();
         _policies.Changed -= RefreshPolicyRows;

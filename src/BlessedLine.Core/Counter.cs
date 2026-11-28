@@ -9,6 +9,7 @@ public sealed class Counter
 
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "Yeni Sayaç";
+    public Guid? NetworkProfileId { get; set; }
     public TrafficDirection Direction { get; set; } = TrafficDirection.Both;
     public CounterState State { get; set; } = CounterState.Running;
     public long UsedBytes { get; set; }

@@ -60,6 +60,10 @@
                     <ComboBox x:Name="Adapters" DockPanel.Dock="Right" MinWidth="98" MaxWidth="135" DisplayMemberPath="Label" SelectionChanged="AdapterChanged" AutomationProperties.Name="{DynamicResource L_Connection}"/>
                     <TextBlock x:Name="NetworkStatus" Text="{DynamicResource L_FindingNetworks}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
+                <Border x:Name="EmptyCounterPanel" DockPanel.Dock="Top" Style="{StaticResource Pane}" Padding="10,7"
+                        Margin="0,0,0,6" Visibility="Collapsed">
+                    <Button x:Name="AddFirstCounterButton" Content="{DynamicResource L_NewCounter}" Click="NewCounter"/>
+                </Border>
                 <Border x:Name="QuotaPanel" DockPanel.Dock="Top" Style="{StaticResource Pane}" Padding="10,7" Margin="0,0,0,6">
                     <StackPanel>
                         <DockPanel>
@@ -116,7 +120,7 @@
                                 <Button x:Name="ExtendButton" Content="+100 MB" Click="ExtendLimit" Margin="4,0,0,0"/>
                             </WrapPanel>
                             <CheckBox x:Name="BlockCheck" Content="{DynamicResource L_WifiAtQuota}" Checked="ArmBlock" Unchecked="DisarmBlock" Margin="0,8"/>
-                            <WrapPanel><Button x:Name="PauseButton" Click="PauseCounter"/><Button Content="{DynamicResource L_Reset}" Margin="4,0" Click="ResetCounter"/><Button Content="{DynamicResource L_Delete}" Click="DeleteCounter"/></WrapPanel>
+                            <WrapPanel><Button x:Name="PauseButton" Click="PauseCounter"/><Button Content="{DynamicResource L_Reset}" Margin="4,0" Click="ResetCounter"/><Button x:Name="DeleteCounterButton" Content="{DynamicResource L_Delete}" Click="DeleteCounter"/></WrapPanel>
                         </StackPanel>
                     </Border>
                 </Popup>
@@ -144,6 +148,8 @@
                 </Popup>
                 <DockPanel x:Name="AppsPanel">
                     <DockPanel DockPanel.Dock="Top" Margin="0,2,0,4">
+                        <Button x:Name="InsightsButton" DockPanel.Dock="Right" Margin="5,0,0,0"
+                                Content="{DynamicResource L_Insights}" Click="OpenInsights"/>
                         <Button x:Name="ClearPoliciesButton" DockPanel.Dock="Right" Click="ClearAllPolicies"
                                 FontFamily="Segoe MDL2 Assets" Content="&#xE777;" Width="27" Margin="5,0,0,0"
                                 ToolTip="{DynamicResource L_ClearAllPolicies}" AutomationProperties.Name="{DynamicResource L_ClearAllPolicies}"/>
@@ -157,7 +163,26 @@
                                   CanUserReorderColumns="False" HeadersVisibility="Column" RowHeight="26" ColumnHeaderHeight="23"
                                   BorderBrush="{DynamicResource Line}" Background="{DynamicResource Surface}" RowBackground="{DynamicResource Surface}"
                                   AlternatingRowBackground="{DynamicResource Alternate}" GridLinesVisibility="None" EnableRowVirtualization="True"
-                                  HorizontalScrollBarVisibility="Auto" FontSize="11" Sorting="SortApplicationColumn" PreviewKeyDown="AppListKeyDown">
+                                  HorizontalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                                  VirtualizingPanel.VirtualizationMode="Recycling" FontSize="11" Sorting="SortApplicationColumn" PreviewKeyDown="AppListKeyDown">
+                            <DataGrid.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.ContainerStyle>
+                                        <Style TargetType="GroupItem">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="GroupItem">
+                                                        <Expander IsExpanded="True" Foreground="{DynamicResource Ink}">
+                                                            <Expander.Header><TextBlock Text="{Binding Name}" FontWeight="Bold"/></Expander.Header>
+                                                            <ItemsPresenter Margin="11,0,0,0"/>
+                                                        </Expander>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </GroupStyle.ContainerStyle>
+                                </GroupStyle>
+                            </DataGrid.GroupStyle>
                             <DataGrid.RowStyle>
                                 <Style TargetType="DataGridRow">
                                     <EventSetter Event="MouseDoubleClick" Handler="OpenRowDetails"/>

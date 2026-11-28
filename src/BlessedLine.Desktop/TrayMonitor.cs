@@ -16,10 +16,12 @@ internal sealed class TrayMonitor : IDisposable
     private readonly QuotaNotifications _notifications;
     private readonly WifiControl _wifi;
     private readonly AppPolicyController _policies;
+    private readonly UsageMonitor _usage;
+    private int _networkChanged;
     private bool _dirty;
     private int _ticks;
 
-    internal TrayMonitor(WindowStateData settings, SettingsStore store, AdapterMeter meter, TrayMenu tray, QuotaNotifications notifications, WifiControl wifi, AppPolicyController policies)
+    internal TrayMonitor(WindowStateData settings, SettingsStore store, AdapterMeter meter, TrayMenu tray, QuotaNotifications notifications, WifiControl wifi, AppPolicyController policies, UsageMonitor usage)
     {
         _settings = settings;
         _store = store;
@@ -28,6 +30,8 @@ internal sealed class TrayMonitor : IDisposable
         _notifications = notifications;
         _wifi = wifi;
         _policies = policies;
+        _usage = usage;
+        NetworkChange.NetworkAddressChanged += NetworkChanged;
         _timer.Tick += Sample;
         Sample(this, EventArgs.Empty);
         _timer.Start();
@@ -35,7 +39,8 @@ internal sealed class TrayMonitor : IDisposable
 
     private void Sample(object? sender, EventArgs args)
     {
-        _policies.MeasureInTray();
+        _usage.RecordApps(_policies.MeasureInTray(), _settings.AutoMeasureApplications || _policies.HasByteBudgets);
+        _usage.Flush(force: false);
         try
         {
             if (_settings.WifiRecovery is not null)
@@ -44,13 +49,20 @@ internal sealed class TrayMonitor : IDisposable
                 return;
             }
 
-            if (++_ticks % 3 == 0 || _meter.Selected is null)
+            if (++_ticks % 3 == 0 || Interlocked.Exchange(ref _networkChanged, 0) != 0 || _meter.Selected is null)
+            {
+                var version = _usage.Generation;
                 _meter.Select(AdapterMeter.Preferred(AdapterChoice.Connected(), _settings.AdapterId, pin: _settings.ArmedWifi is not null));
+                if (_meter.Selected is { } adapter) _settings.AdapterId = adapter.Id;
+                _usage.RefreshNetwork(_meter.Selected);
+                _dirty |= version != _usage.Generation;
+            }
 
-            if (_meter.Read() is not { } sample) return;
+            if (_meter.Read() is not { } sample) { _usage.Discontinuity(); return; }
+            _usage.RecordNetwork(sample);
             var changed = sample.Received > 0 || sample.Sent > 0;
             var notify = false;
-            foreach (var counter in _settings.SavedCounters!)
+            foreach (var counter in _settings.SavedCounters!.Where(_usage.Covers))
             {
                 var previous = counter.UsedBytes;
                 var result = counter.Add(sample.Received, sample.Sent);
@@ -60,8 +72,8 @@ internal sealed class TrayMonitor : IDisposable
                 notify = true;
             }
 
-            var selected = _settings.Counter!;
-            var remaining = selected.LimitBytes is { } limit
+            var selected = _settings.Counter;
+            var remaining = selected?.LimitBytes is { } limit
                 ? TextCatalog.Format("QuotaLeft", TextCatalog.Bytes(Math.Max(0, limit - selected.UsedBytes)))
                 : TextCatalog.Format("NoLimit");
             _tray.Update(
@@ -69,6 +81,7 @@ internal sealed class TrayMonitor : IDisposable
                 TextCatalog.Bytes((long)(sample.Sent / sample.Elapsed.TotalSeconds)) + TextCatalog.Format("PerSecond"),
                 remaining);
 
+            _timer.Interval = TimeSpan.FromSeconds(_usage.NearQuota ? 1 : changed ? 3 : 6);
             _dirty |= changed || notify;
             if (notify || _ticks % 2 == 0) Flush();
         }
@@ -93,8 +106,19 @@ internal sealed class TrayMonitor : IDisposable
         }
     }
 
+    private void NetworkChanged(object? sender, EventArgs args)
+    {
+        Interlocked.Exchange(ref _networkChanged, 1);
+        _timer.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!_timer.IsEnabled) return;
+            _timer.Interval = TimeSpan.FromSeconds(1);
+        }));
+    }
+
     public void Dispose()
     {
+        NetworkChange.NetworkAddressChanged -= NetworkChanged;
         _timer.Stop();
         Flush();
     }

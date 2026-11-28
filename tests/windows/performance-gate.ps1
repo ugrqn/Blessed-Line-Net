@@ -1,0 +1,131 @@
+param(
+    [Parameter(Mandatory)][string] $Executable,
+    [string] $ReferenceArchive
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$app = (Resolve-Path $Executable).Path
+$stateDir = Join-Path $env:LOCALAPPDATA 'BlessedLine'
+New-Item $stateDir -ItemType Directory -Force | Out-Null
+$state = Join-Path $stateDir 'state.json'
+$ui = [System.Windows.Automation.AutomationElement]
+$scope = [System.Windows.Automation.TreeScope]
+$invoke = [System.Windows.Automation.InvokePattern]::Pattern
+
+function Seed([bool] $measurement) {
+    @{ Language = 'tr'; StartWithWindows = $true; AutoMeasureApplications = $measurement
+       Counter = @{ Name = 'Performans testi'; UsedBytes = 100000000; LimitBytes = 1000000000 } } |
+        ConvertTo-Json | Set-Content $state
+}
+
+function ById($parent, [string] $id) {
+    $parent.FindFirst($scope::Descendants,
+        [System.Windows.Automation.PropertyCondition]::new($ui::AutomationIdProperty, $id))
+}
+
+function Stop-App($process) {
+    if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }
+}
+
+function Startup([string] $path, [string] $label) {
+    Seed $false
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $process = Start-Process $path -PassThru
+    try {
+        $peak = 0
+        for ($i=0; $i -lt 140; $i++) {
+            $process.Refresh()
+            if ($process.HasExited) { throw "$label exited during startup." }
+            $peak = [Math]::Max($peak, $process.WorkingSet64)
+            if ($process.MainWindowHandle -ne 0) {
+                $page = $ui::FromHandle($process.MainWindowHandle)
+                if (ById $page 'MiniButton') { break }
+            }
+            Start-Sleep -Milliseconds 100
+        }
+        if ($i -eq 140) { throw "$label window did not open." }
+        Write-Host ("{0} startup {1} ms, peak {2:N2} MiB" -f $label, $clock.ElapsedMilliseconds, ($peak / 1MB))
+        if ($label -eq 'Current' -and $peak -gt 100MB) { throw 'Startup exceeded 100 MiB.' }
+    } finally { Stop-App $process }
+}
+
+function Idle([string] $path, [string] $label) {
+    Seed $false
+    $process = Start-Process $path -ArgumentList '--tray' -PassThru
+    try {
+        Start-Sleep -Seconds 3
+        $process.Refresh()
+        if ($process.HasExited -or $process.MainWindowHandle -ne 0) { throw "$label did not remain in the tray." }
+        $cpu = $process.TotalProcessorTime
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $peak = 0
+        for ($i=0; $i -lt 25; $i++) {
+            $process.Refresh()
+            $peak = [Math]::Max($peak, $process.WorkingSet64)
+            Start-Sleep -Milliseconds 100
+        }
+        $process.Refresh()
+        $percentage = 100 * ($process.TotalProcessorTime - $cpu).TotalSeconds / $clock.Elapsed.TotalSeconds / [Environment]::ProcessorCount
+        Write-Host ("{0} idle CPU {1:N2} percent, peak {2:N2} MiB" -f $label, $percentage, ($peak / 1MB))
+        if ($label -eq 'Current' -and $peak -gt 100MB) { throw 'Tray exceeded 100 MiB.' }
+    } finally { Stop-App $process }
+}
+
+if ($ReferenceArchive) {
+    $reference = Join-Path $env:RUNNER_TEMP 'blessed-perf-reference'
+    & 7z x $ReferenceArchive "-o$reference" -y | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Reference could not be extracted.' }
+    $old = Join-Path $reference 'BlessedLine/BlessedLine.exe'
+    Startup $old 'Previous'
+    Idle $old 'Previous'
+}
+
+Startup $app 'Current'
+Idle $app 'Current'
+Seed $true
+$process = Start-Process $app -ArgumentList '--isolated-measurement' -PassThru
+$download = $null
+try {
+    $helper = $null
+    $insights = $null
+    for ($i=0; $i -lt 90; $i++) {
+        Start-Sleep -Milliseconds 200
+        $process.Refresh()
+        if ($process.MainWindowHandle -eq 0) { continue }
+        $window = $ui::FromHandle($process.MainWindowHandle)
+        $insights = ById $window 'InsightsButton'
+        $status = ById $window 'DetailStatus'
+        if ($insights -and $status.Current.Name -like 'Uygulama ölçümü açık*') {
+            $peer = Get-CimInstance Win32_Process -Filter "Name='BlessedLine.exe'" |
+                Where-Object { $_.CommandLine -match '--traffic' -and $_.CommandLine -match " $($process.Id)$" } | Select-Object -First 1
+            if ($peer) { $helper = Get-Process -Id $peer.ProcessId; break }
+        }
+    }
+    if (!$insights -or !$helper) { throw 'Live measurement helper did not start.' }
+    $null = $insights.GetCurrentPattern($invoke).Invoke()
+    $owner = [System.Windows.Automation.PropertyCondition]::new($ui::ProcessIdProperty, $process.Id)
+    $history = $null
+    for ($i=0; $i -lt 35 -and !$history; $i++) {
+        Start-Sleep -Milliseconds 150
+        foreach ($window in $ui::RootElement.FindAll($scope::Children, $owner)) {
+            if (ById $window 'Timeline') { $history = $window; break }
+        }
+    }
+    if (!$history) { throw 'History window did not open.' }
+    $uri = 'https://raw.githubusercontent.com/microsoft/win32metadata/main/generation/WinSDK/RecompiledIdlHeaders/um/fwpmu.h'
+    $download = Start-Process curl.exe -ArgumentList @('--silent','--fail','--limit-rate','8k','--max-time','35','--output','NUL',$uri) -PassThru
+    $peak = 0
+    for ($i=0; $i -lt 60; $i++) {
+        $process.Refresh(); $helper.Refresh()
+        if ($process.HasExited -or $helper.HasExited) { throw 'Measurement stopped during stress sampling.' }
+        $peak = [Math]::Max($peak, $process.WorkingSet64 + $helper.WorkingSet64)
+        Start-Sleep -Milliseconds 100
+    }
+    Write-Host ("Live capture plus open history peak {0:N2} MiB" -f ($peak / 1MB))
+    if ($peak -gt 100MB) { throw 'Live Windows app and helper exceeded 100 MiB.' }
+    if (!(Test-Path (Join-Path $stateDir 'usage.db'))) { throw 'The Windows history database was not created.' }
+} finally {
+    Stop-App $download
+    Stop-App $process
+}
