@@ -31,12 +31,18 @@ function Stop-App($process) {
 function Startup([string] $path, [string] $label) {
     Seed $false
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $process = Start-Process $path -PassThru
+    $stderr = Join-Path $env:RUNNER_TEMP "blessed-startup-$label.log"
+    $process = Start-Process $path -PassThru -RedirectStandardError $stderr
     try {
         $peak = 0
         for ($i=0; $i -lt 140; $i++) {
             $process.Refresh()
-            if ($process.HasExited) { throw "$label exited during startup." }
+            if ($process.HasExited) {
+                if (Test-Path $stderr) { Get-Content $stderr | Write-Host }
+                Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime'; StartTime=(Get-Date).AddMinutes(-1)} -ErrorAction SilentlyContinue |
+                    Where-Object Message -like '*BlessedLine.exe*' | Select-Object -First 2 -ExpandProperty Message | Write-Host
+                throw "$label exited during startup with code $($process.ExitCode)."
+            }
             $peak = [Math]::Max($peak, $process.WorkingSet64)
             if ($process.MainWindowHandle -ne 0) {
                 $page = $ui::FromHandle($process.MainWindowHandle)
@@ -60,7 +66,7 @@ function Idle([string] $path, [string] $label) {
         $cpu = $process.TotalProcessorTime
         $clock = [Diagnostics.Stopwatch]::StartNew()
         $peak = 0
-        for ($i=0; $i -lt 25; $i++) {
+        for ($i=0; $i -lt 60; $i++) {
             $process.Refresh()
             $peak = [Math]::Max($peak, $process.WorkingSet64)
             Start-Sleep -Milliseconds 100

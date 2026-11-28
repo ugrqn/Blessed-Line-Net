@@ -42,6 +42,8 @@ public partial class InsightsWindow : Window
         Resources.MergedDictionaries.Add(TextCatalog.WindowResources());
         Language = System.Windows.Markup.XmlLanguage.GetLanguage(TextCatalog.Culture.IetfLanguageTag);
         FlowDirection = TextCatalog.Culture.TextInfo.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        MaxWidth = Math.Max(MinWidth, SystemParameters.WorkArea.Width - 16);
+        MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 16);
         FirstDay.SelectedDate = DateTime.Today.AddDays(-6);
         LastDay.SelectedDate = DateTime.Today;
         HistoryChart.Child = _historyGraph;
@@ -228,7 +230,9 @@ public partial class InsightsWindow : Window
 
     private (long Received, long Sent)? ReadConnection()
     {
-        if (_usage.Selected is not { } adapter || _usage.Profile is null) return null;
+        if (_usage.Selected is not { } adapter) return null;
+        _usage.RefreshNetwork(adapter);
+        if (_usage.Profile is null) return null;
         try
         {
             var stats = adapter.Interface.GetIPStatistics();

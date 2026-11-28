@@ -305,6 +305,9 @@ jobs:
               if ($p -and !$p.HasExited) { $p.Kill(); $p.WaitForExit() }
               if (!$curl.HasExited) { $curl.Kill() }
           }
+      - name: Verify usage tabs and persistent deletion of the last counter
+        shell: pwsh
+        run: ./tests/windows/insights.ps1 -Executable $env:BLESSED_EXE
       - name: Open the app in all supported languages
         if: ${{ !cancelled() }}
         shell: pwsh

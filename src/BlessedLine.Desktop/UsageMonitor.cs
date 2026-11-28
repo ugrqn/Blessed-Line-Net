@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.IO;
 using System.Net.NetworkInformation;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -125,7 +124,12 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
 
     internal void RecordApps((string Status, AppTraffic[] Traffic)? reading, bool expected)
     {
-        if (!expected) return;
+        if (!expected)
+        {
+            if (!_measurementUnavailable) Add("q:apps", 0, 0, UsageQuality.Unavailable);
+            _measurementUnavailable = true;
+            return;
+        }
         if (reading is null || (!reading.Value.Status.StartsWith("EventsLost", StringComparison.Ordinal) &&
                                 reading.Value.Status != "MeasurementActive"))
         {
@@ -201,9 +205,11 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
             try { using var wlan = WifiRadio.Open(); profileName = wlan.GetConnection(id)?.Network; }
             catch (System.ComponentModel.Win32Exception) { }
         }
-        var nlm = profileName is null ? FindWindowsNetwork(adapter.Id) : default;
+        var nlm = FindWindowsNetwork(adapter.Id);
+        if (adapter.Interface.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 &&
+            nlm.Id is null && string.IsNullOrWhiteSpace(profileName)) return null;
         var name = profileName is { Length: > 0 } ? profileName : nlm.Name ?? adapter.Label;
-        var rawKey = profileName is { Length: > 0 } ? "wifi:" + profileName : nlm.Id ?? adapter.Id;
+        var rawKey = nlm.Id ?? (profileName is { Length: > 0 } ? "wifi:" + profileName : adapter.Id);
         return new(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawKey))), name);
     }
 
@@ -236,8 +242,11 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
                 Marshal.ReleaseComObject(manager);
             }
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or TargetInvocationException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-        { Debug.WriteLine(ex); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Network List Manager is optional. Keep the meter available if its COM provider fails.
+            Debug.WriteLine(ex);
+        }
         return default;
     }
 }

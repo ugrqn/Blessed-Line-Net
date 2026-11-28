@@ -209,11 +209,13 @@ public partial class MainWindow : Window
             if (_details) _ = DiscoverAsync();
         }
 
-        var reading = _measurement.Drain();
+        var visible = IsVisible;
+        var reading = visible ? _measurement.Drain() : _policies.MeasureInTray();
         _usage.RecordApps(reading, _settings.AutoMeasureApplications || _policies.HasByteBudgets);
         _usage.Flush(force: false);
         _timer.Interval = TimeSpan.FromSeconds(IsVisible || _usage.NearQuota ? 1 : _usage.DownloadRate + _usage.UploadRate > 5000 ? 3 : 6);
-        if (reading is { } measurement)
+        if (!visible) _lastAppSample = null;
+        if (visible && reading is { } measurement)
         {
             var elapsed = _lastAppSample is { } last ? (_clock.Elapsed - last).TotalSeconds : 0;
             _lastAppSample = _clock.Elapsed;
@@ -350,6 +352,7 @@ public partial class MainWindow : Window
         var current = Current;
         EmptyCounterPanel.Visibility = current is null ? Visibility.Visible : Visibility.Collapsed;
         QuotaPanel.Visibility = current is null ? Visibility.Collapsed : Visibility.Visible;
+        ManageCountersButton.Visibility = _counters.Count != 0 ? Visibility.Visible : Visibility.Collapsed;
         if (current is not { } counter)
         {
             QuotaHint.Text = T("NoLimit");
@@ -683,6 +686,7 @@ public partial class MainWindow : Window
                 : Math.Clamp(_mainTop, work.Top, Math.Max(work.Top, work.Bottom - Height));
         }
         Show();
+        UpdateAppRows(_policies.TakeTrayTotals(), 0);
         Activate();
         UpdateDetailsStatus();
         if (_details) _ = DiscoverAsync();
@@ -722,6 +726,7 @@ public partial class MainWindow : Window
     private void EditQuota(object sender, RoutedEventArgs e)
     {
         QuotaPopup.PlacementTarget = (UIElement)sender;
+        if (Current is null && _counters.Count > 0) Counters.SelectedItem = _counters[0];
         QuotaPopup.IsOpen = !QuotaPopup.IsOpen;
     }
 

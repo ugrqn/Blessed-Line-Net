@@ -62,7 +62,11 @@
                 </DockPanel>
                 <Border x:Name="EmptyCounterPanel" DockPanel.Dock="Top" Style="{StaticResource Pane}" Padding="10,7"
                         Margin="0,0,0,6" Visibility="Collapsed">
-                    <Button x:Name="AddFirstCounterButton" Content="{DynamicResource L_NewCounter}" Click="NewCounter"/>
+                    <DockPanel>
+                        <Button x:Name="ManageCountersButton" DockPanel.Dock="Right" Margin="6,0,0,0"
+                                Content="{DynamicResource L_CounterAndQuota}" Click="EditQuota" Visibility="Collapsed"/>
+                        <Button x:Name="AddFirstCounterButton" Content="{DynamicResource L_NewCounter}" Click="NewCounter"/>
+                    </DockPanel>
                 </Border>
                 <Border x:Name="QuotaPanel" DockPanel.Dock="Top" Style="{StaticResource Pane}" Padding="10,7" Margin="0,0,0,6">
                     <StackPanel>
