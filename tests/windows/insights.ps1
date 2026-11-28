@@ -42,6 +42,13 @@ function Wait-Visible([string] $id) {
 }
 
 function Invoke-Control([string] $id) { (Wait-Visible $id).GetCurrentPattern($invoke).Invoke() }
+function Click-Control($element) {
+    $bounds = $element.Current.BoundingRectangle
+    $null = [InsightsMouse]::SetCursorPos([int]($bounds.Left + $bounds.Width / 2), [int]($bounds.Top + $bounds.Height / 2))
+    [InsightsMouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+    [InsightsMouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+}
+
 function Stop-App {
     if ($script:app -and !$script:app.HasExited) { $script:app.Kill(); $script:app.WaitForExit() }
 }
@@ -73,14 +80,9 @@ try {
     while ($window.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $window = $walker.GetParent($window) }
     $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     Invoke-Control 'EditQuotaButton'
-    $remove = Wait-Visible 'DeleteCounterButton'
-    # A mouse click leaves the test free to confirm the modal dialog.
-    $bounds = $remove.Current.BoundingRectangle
-    $null = [InsightsMouse]::SetCursorPos([int]($bounds.Left + $bounds.Width / 2), [int]($bounds.Top + $bounds.Height / 2))
-    [InsightsMouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
-    [InsightsMouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
-    $confirmation = Wait-Visible '6'
-    $confirmation.GetCurrentPattern($invoke).Invoke()
+    # Using mouse input leaves the test free to handle the native modal dialog.
+    Click-Control (Wait-Visible 'DeleteCounterButton')
+    Click-Control (Wait-Visible '6')
     $null = Wait-Visible 'AddFirstCounterButton'
     Start-Sleep -Milliseconds 300
     $saved = Get-Content $state -Raw | ConvertFrom-Json

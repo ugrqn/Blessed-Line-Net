@@ -63,20 +63,19 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
         Profile = null;
         if (identity is not null)
         {
+            var counters = settings.SavedCounters!;
+            var waitingForNetwork = counters.Where(counter => counter.NetworkProfileId is null).ToArray();
             Profile = settings.NetworkProfiles.FirstOrDefault(profile => profile.Networks.Contains(identity.Key));
             if (Profile is null)
             {
                 var first = settings.NetworkProfiles.Count == 0;
                 Profile = new NetworkProfile { Name = identity.Name, Networks = [identity.Key] };
                 settings.NetworkProfiles.Add(Profile);
-                if (first)
-                {
-                    foreach (var counter in settings.SavedCounters!.Where(counter => counter.NetworkProfileId is null))
-                        counter.NetworkProfileId = Profile.Id;
-                }
-                else if (settings.SavedCounters!.Count != 0)
+                if (!first && waitingForNetwork.Length == 0 && counters.Count != 0)
                     AddCounter(identity.Name, TrafficDirection.Both, 1_000_000_000);
             }
+            foreach (var counter in waitingForNetwork)
+                counter.NetworkProfileId = Profile.Id;
         }
         SelectCounter();
         ProfileChanged?.Invoke();
