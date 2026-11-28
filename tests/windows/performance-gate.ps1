@@ -163,7 +163,7 @@ try {
     }
     if (!$history) { throw 'History window did not open.' }
     $uri = 'https://raw.githubusercontent.com/microsoft/win32metadata/main/generation/WinSDK/RecompiledIdlHeaders/um/fwpmu.h'
-    $download = Start-Process curl.exe -ArgumentList @('--silent','--fail','--limit-rate','8k','--max-time','35','--output','NUL',$uri) -PassThru
+    $download = Start-Process curl.exe -ArgumentList @('--silent','--fail','--limit-rate','8k','--max-time','35','--output','NUL',$uri) -WindowStyle Hidden -PassThru
     Measure-Live $process $helper 'Live capture plus open history'
     Stop-App $download
     $apps = ById $history 'AppsPage'
@@ -184,7 +184,7 @@ else:
     $verify | python - $database
     if ($LASTEXITCODE -ne 0) { throw 'The Windows history database did not retain the measured download.' }
     $history.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
-    $download = Start-Process curl.exe -ArgumentList @('--silent','--fail','--limit-rate','8k','--max-time','35','--output','NUL',$uri) -PassThru
+    $download = Start-Process curl.exe -ArgumentList @('--silent','--fail','--limit-rate','8k','--max-time','35','--output','NUL',$uri) -WindowStyle Hidden -PassThru
     $settings = Wait-Control $process 'SettingsButton'
     $owner = $settings
     while ($owner.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $owner = $walker.GetParent($owner) }
