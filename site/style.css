@@ -52,7 +52,6 @@ h2 { margin: 28px 0 14px; font-size: 20px; }
 .download small { color: #d0ddef; }
 .download:hover { background: #254f91; }
 a:focus-visible, select:focus-visible { outline: 2px solid #2c68aa; outline-offset: 3px; }
-.access { color: var(--muted); font-size: 13px; }
 footer { padding: 16px 0 30px; display: flex; gap: 20px; font-size: 14px; border-top: 1px solid var(--line); }
 footer a { color: var(--blue); }
 
