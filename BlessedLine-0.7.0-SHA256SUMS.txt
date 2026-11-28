@@ -1,3 +1,3 @@
 d166c7397785cb692633f99b5abab3bd312659a2b38965b5df02bfa6efbd6195  BlessedLine-0.7.0-win-x64.7z
 024cc96be4b2c89221b2b8060fdd50ecf4cf48ab50cff5af1de82e3aa8fe3949  BlessedLine-0.7.0-win-x86.7z
-827ff66398b03dc6f93bc6c4909f339fbcc9ecdc71613441a349019a547a8acd  BlessedLine-0.7.0-downloads.zip
+263198266a5c0f64021edc54ac04d75c9b9c7a34b5967cd82b0553a211348197  BlessedLine-0.7.0-downloads.zip
