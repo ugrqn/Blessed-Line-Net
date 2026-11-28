@@ -1,5 +1,41 @@
 # Doğrulama kaydı
 
+## BlessedLine 0.7.1
+
+Windows Server 2025 çalıştırıcısında 36 çekirdek testi ve iki mimaride 32 uygulama kontrolü geçti. x86 arşivi Windows’un 32 bit uyumluluk katmanında çalıştırıldı. Temiz açılış, önceden kaydedilen sayaç ve uygulama kurallarıyla yükseltme, tepsi, küçük panel, kota uyarısı, kota ekleme, Wi-Fi bilgileri ve uygulama sınırları kontrol edildi. [Windows paket testi](https://github.com/ugrqn/Blessed-Line-Net/actions/runs/46186500177)
+
+Testte erişilebilirlik aracından değiştirilen görünüm seçeneklerinin kaydedilmediği görüldü. Ayarlar, işaret durumu değiştiğinde kaydedecek biçimde düzeltildi ve iki arşiv tekrar oluşturuldu. Yazılım, ses ve gösterge seçenekleri yeniden başlatıldıktan sonra tekrar denendi.
+
+| Seçilen yenilik | Sonuç |
+|---|---|
+| 1. Retro paletler | XP Zeytin/Gümüş ve Aero Gece mavisi ayarlardan seçildi. XP ve Aero seçimleri ayrı saklandı. |
+| 3. Ağa özel ad ve renk | Windows test ağının adı ve rengi kaydedildi. Görünen ad mini panelde doğrulandı. |
+| 5. Mini trafik okları | Gerçek aktarım sırasında indirme durumunun değiştiği doğrulandı. Açma/kapatma tercihi kaydedildi. |
+| 6. Görev çubuğu kotası | Açma/kapatma ayarı ve kota durumlarını üreten çekirdek mantık test edildi. |
+| 10. Ağ değişimi bildirimi | Tercih kaydı test edildi. Farklı fiziksel Wi-Fi profilleri arasındaki bildirim donanım testi gerektiriyor. |
+| 11. Olay başına ses | 0.7.0 ayarının taşınması, ayrı ses seçimleri, sessiz durumda önizlemenin devre dışı kalması ve önizleme düğmesi kontrol edildi. |
+| 15. Kota uyarısında uygulama | Son saatteki indirme lideri ve eksik ölçüm, çekirdek testinde kontrol edildi. Ölçüm kapalıyken Windows uyarısının uygulama adı göstermediği doğrulandı. |
+| 12. Tepsi durum rozeti | Eşik, kota dolması, duraklatma ve bağlantı yok durumları test edildi. Rozet tercihi kaydedildi. |
+
+| Ölçüt | Windows x64 | Windows x86 |
+|---|---:|---:|
+| En yüksek BlessedLine çalışma kümesi | 95,00 MiB | 94,98 MiB |
+| Canlı ölçüm + geçmiş | 94,98 MiB | 94,98 MiB |
+| Canlı ölçüm + görünüm ayarları | 94,98 MiB | 94,11 MiB |
+| Canlı ölçüm + küçük panel | 95,00 MiB | 94,77 MiB |
+| Ana uygulama + bağlantı bekleyen yardımcı | 94,98 MiB | 94,94 MiB |
+| Soğuk açılış süresi, 0.7.0 → 0.7.1 | 2.542 → 1.388 ms | 5.331 → 1.473 ms |
+| Açılış RAM, 0.7.0 → 0.7.1 | 75,00 → 74,96 MiB | 74,99 → 74,98 MiB |
+| Boş tepsi RAM, 0.7.0 → 0.7.1 | 74,96 → 75,00 MiB | 67,42 → 68,00 MiB |
+| Boş tepsi CPU, 0.7.0 → 0.7.1 | %0,35 → %0,36 | %0,35 → %0,41 |
+| QoS sırasında geçici Windows PowerShell | 100,55 MiB | 88,54 MiB |
+| İndirme arşivi, 0.7.0 → 0.7.1 | 49,70 → 49,71 MB | 45,37 → 45,37 MB |
+| Ayıklanmış 0.7.1 klasörü | 170,36 MB | 160,01 MB |
+
+Karşılaştırılan sürümler her mimaride aynı çalıştırıcıda sırasıyla başlatıldı. Boşta ve canlı ölçümde çalışma kümeleri yaklaşık 100 ms arayla örneklendi. Windows’un geçici PowerShell işlemi ayrı raporlandı. Paket boyutunda 1 MB = 1.000.000 bayt.
+
+Türkçe, İngilizce ve Arapça ayar görünümleri otomasyonla açıldı. Yeni metinler Türkçe ve İngilizce hazırlandı. Diğer dokuz dilde yeni metinler İngilizce gösterilir. Fiziksel Wi-Fi geçişi, radyo kapatma ve geri bağlanma, görev çubuğu ve tepsi çiziminin farklı Windows kabuklarında görünümü ile %125/%150 fiziksel ekran ölçekleri ek doğrulama gerektiriyor. GitHub profil güncellemesi bağlı hesabın HTTP 403 yetki yanıtına takıldı. [Sürüm notları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.1-preview) · [Galeri](gallery/)
+
 ## BlessedLine 0.7.0
 
 Her iki taşınabilir Windows arşivi Windows Server 2025 üzerinde ayıklanıp çalıştırıldı. x86 paketi Windows’un 32 bit uyumluluk katmanında çalıştı. 29 çekirdek testi ve her mimaride 32 uygulama kontrolü geçti. Windows testleri ilk açılış, eski sayaç ayarları, tepsi, küçük panel, kota uyarısı, XP Klasik ve Aero, standart kullanıcı görünümü, uygulama bazlı trafik ve kuralları kapsadı. Yeni Kullanım penceresinin metinleri Türkçe ve İngilizce hazırlandı. Diğer dokuz dil, yeni metinlerde İngilizceye döner.
