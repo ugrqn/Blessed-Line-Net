@@ -36,7 +36,7 @@ Karşılaştırılan sürümler her mimaride aynı çalıştırıcıda sırasıy
 
 Türkçe, İngilizce ve Arapça ayar görünümleri otomasyonla açıldı. Yeni metinler Türkçe ve İngilizce hazırlandı. Diğer dokuz dilde yeni metinler İngilizce gösterilir. Fiziksel Wi-Fi geçişi, radyo kapatma ve geri bağlanma, görev çubuğu ve tepsi çiziminin farklı Windows kabuklarında görünümü ile %125/%150 fiziksel ekran ölçekleri ek doğrulama gerektiriyor. GitHub profil güncellemesi bağlı hesabın HTTP 403 yetki yanıtına takıldı. [Sürüm notları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.1-preview) · [Galeri](gallery/)
 
-Yayımdan sonra iki Windows arşivi ve indirme kartları giriş gerektirmeyen bağlantılardan yeniden indirildi. Dosyaların SHA-256 değerleri yerel manifestle eşleşti. Aynı arşivden alınan altı galeri görseli kırpma, okunabilirlik ve kişisel bilgi açısından incelendi. XP penceresinde uzun bağlantı durumu üç noktayla kısalıyor. Tam metin yerine seçili bağdaştırıcının adı açılır listede görülebiliyor. [Otomatik galeri kaydı](https://github.com/ugrqn/Blessed-Line-Net/actions/runs/46186918517)
+Yayımdan sonra iki Windows arşivi ve indirme kartları giriş gerektirmeyen bağlantılardan yeniden indirildi. Dosyaların SHA-256 değerleri yerel manifestle eşleşti. Aynı arşivden alınan altı galeri görseli kırpma, okunabilirlik ve kişisel bilgi açısından incelendi. XP penceresinde uzun bağlantı durumu üç noktayla kısalıyor. Açılır liste seçili bağdaştırıcının adını gösteriyor. [Otomatik galeri kaydı](https://github.com/ugrqn/Blessed-Line-Net/actions/runs/46186918517)
 
 ## BlessedLine 0.7.0
 
