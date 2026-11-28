@@ -2,13 +2,13 @@
 
 BlessedLine, Windows ve Linux için internet kullanımı ve kota sayacıdır. Ana pencere seçili bağlantının hızını ve kotasını, altındaki tablo ise ağ kullanan uygulamaları gösterir.
 
-[English](docs/README.en.md) · [Sürüm notları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.6.2-preview) · [11 dilli indirme kartları (ZIP)](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.2-preview/BlessedLine-0.6.2-downloads.zip)
+[English](docs/README.en.md) · [Sürüm notları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.0-preview) · [11 dilli indirme kartları (ZIP)](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-downloads.zip)
 
 ## İndir
 
 | Windows 64 bit | Windows 32 bit | Linux |
 | :--- | :--- | :--- |
-| **[İndir · x64 .7z](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.2-preview/BlessedLine-0.6.2-win-x64.7z)** | **[İndir · x86 .7z](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.2-preview/BlessedLine-0.6.2-win-x86.7z)** | **[İndir · .tar.gz](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz)** |
+| **[İndir · x64 .7z](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-win-x64.7z)** | **[İndir · x86 .7z](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-win-x86.7z)** | **[İndir · .tar.gz](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz)** |
 | Windows 11 / 64 bit Windows 10 | 32 bit Windows 10 | Debian ve Ubuntu önizlemesi |
 
 Windows’ta eski sürüm açıksa bildirim alanındaki simgeden **Çıkış**’ı seç. Yeni arşivi ayıkla ve `BlessedLine.exe` dosyasını aç. İlk açılışta **Windows ile başlat** seçeneği etkindir. Oturum açıldığında sayaç tepside çalışır. Windows’un Başlangıç Uygulamaları listesinde **BlessedLine** adı ve program simgesi kullanılır. Ana pencereyi tepsi simgesinden açabilir, otomatik başlatmayı **Ayarlar** bölümünden kapatabilirsin. Linux paketinde Python 3 ve Tk gerekir. [Linux kullanım bilgileri](src/BlessedLine.Linux/README.md)
@@ -41,6 +41,14 @@ Görseller, örnek bir sayaçla çalışan Windows sürümünden alınır ve yen
 - **Kota dolunca Wi-Fi’yi kapat** seçeneği kayıtlıysa yeni trafik kotayı geçtiğinde ve cihaz yetkileri izin verdiğinde bu bilgisayarın seçili Wi-Fi radyosu kapanır. Kota dolduktan sonra devam etmek veya yeterli kota eklemek radyoyu açar. Windows eski ağ profilini okumaya izin verdiyse BlessedLine aynı profile bağlanmayı dener.
 - **Ayarlar…** içinde **XP Klasik** veya **Windows 7 Aero** görünümünü seçebilirsin. Pencere çerçevesi, yazı tipi ve denetimler temayla birlikte değişir. Ana pencere ve küçük çubuk için uygulama listesini ayrı ayrı açabilirsin. Dili Türkçe ve on ek dil arasından seçebilir, üç uyarı sesini dinleyebilirsin.
 
+## Ağ kotaları ve kullanım geçmişi
+
+- Windows’ta ağ değiştiğinde BlessedLine o ağın sayacını seçer. Evdeki iki Wi-Fi adını aynı sayaçta toplamak için ikinci ağa bağlanıp **Kullanım → Ağ** bölümünde mevcut ağı seç. **Kotayı düzenle → Sil** seçili sayacı kaldırır. Tüm sayaçları silersen ana ekrandan yeniden sayaç ekleyebilirsin.
+- **Kullanım → Geçmiş** ekranında tarih aralığını ve ağı seç. Son 45 günlük aralıkta bir güne tıklayıp saatlerine inebilirsin. İndirme ve yükleme ayrı gösterilir. **CSV aktar** seçilen tarih aralığının ağ ve uygulama toplamlarını kaydeder. Ağ adları, IP adresleri ve tam dosya yolları CSV’ye eklenmez.
+- **Kullanım → Uygulamalar** bugün en çok indirenleri, en çok yükleyenleri ve son bir saatin en yoğun uygulamalarını gösterir. Kapanan uygulamalar da yer alır. Benzer süreçleri gruplamak ölçüm görünümünü değiştirir. Ağ kuralları tek tek EXE dosyalarına uygulanır.
+- **Kullanım → Ağ** bölümünde GSB portalında gördüğün kalan MB’yi başlangıçta ve sonda gir. BlessedLine portal farkını yerelde ölçülen indirme ve iki yönün toplamıyla karşılaştırır.
+- **Kullanım → Ping** ağ geçidine son beş dakikadaki ölçümleri, paket kaybını ve gecikme dalgalanmasını gösterir. Bağlantı sakinken ve normal kullanım yoğunlaştığında gecikmeyi karşılaştırır. İstersen hedef IP’yi değiştirebilirsin.
+
 ## Uygulamaya özel denetimler
 
 - Bir uygulamaya çift tıkla veya satır seçiliyken Enter’a bas. Son 60 örneğin grafiğini, veri kotasını (MB) ve Windows QoS yükleme sınırını (kbit/sn) görebilirsin. Veri kotası ölçülen indirme ve yükleme toplamını sayar, kota dolunca uygulamanın internetini keser. Sayaca uygulama ölçümü açıkken veri eklenir. Windows QoS sınırı yüklemeye uygulanır.
@@ -55,7 +63,7 @@ Kurallar EXE yoluna göre uygulanır. Paylaşılan Windows hizmetlerinde ve ayr�
 
 **–** pencereyi ekranın sağ üstünde küçük çubuğa dönüştürür. Toplam kotayı, kalan miktarı ve iki yöndeki hızı burada görebilirsin. Dişli simgesinden kotayı küçük pencereyi kapatmadan düzenleyebilirsin. **□** ana pencereye döner. **×** pencereyi bildirim alanına gizler ve sayaç çalışmaya devam eder. Saatin yanındaki **∧** altında BlessedLine simgesine çift tıklayarak geri açabilirsin. Tamamen kapatmak için simgeye sağ tıklayıp **Çıkış**’ı seç.
 
-Sayaç ve ayarların konumu `%LOCALAPPDATA%\BlessedLine\state.json` dosyasıdır. Uygulama satırlarındaki toplamlar o ölçüm oturumuna aittir.
+Sayaç ve ayarların konumu `%LOCALAPPDATA%\BlessedLine\state.json` dosyasıdır. Ana pencerenin uygulama toplamları o ölçüm oturumuna aittir. Tarihsel toplamlar ve ölçüm kalitesi işaretleri cihazdaki `%LOCALAPPDATA%\BlessedLine\usage.db` dosyasında saklanır.
 
 ## Yerel geliştirme
 

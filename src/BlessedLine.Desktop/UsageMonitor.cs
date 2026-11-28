@@ -209,7 +209,7 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
         if (adapter.Interface.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 &&
             nlm.Id is null && string.IsNullOrWhiteSpace(profileName)) return null;
         var name = profileName is { Length: > 0 } ? profileName : nlm.Name ?? adapter.Label;
-        var rawKey = nlm.Id ?? (profileName is { Length: > 0 } ? "wifi:" + profileName : adapter.Id);
+        var rawKey = profileName is { Length: > 0 } ? "wifi:" + profileName : nlm.Id ?? adapter.Id;
         return new(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawKey))), name);
     }
 

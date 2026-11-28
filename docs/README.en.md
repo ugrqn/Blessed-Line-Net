@@ -1,12 +1,12 @@
 # BlessedLine
 
-[Türkçe](../README.md) · [Release notes](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.6.2-preview)
+[Türkçe](../README.md) · [Release notes](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.0-preview)
 
 ## Download
 
 | Windows 64-bit | Windows 32-bit | Linux |
 | :--- | :--- | :--- |
-| **[Download x64](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.2-preview/BlessedLine-0.6.2-win-x64.7z)** | **[Download x86](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.2-preview/BlessedLine-0.6.2-win-x86.7z)** | **[Download Linux preview](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz)** |
+| **[Download x64](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-win-x64.7z)** | **[Download x86](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.7.0-preview/BlessedLine-0.7.0-win-x86.7z)** | **[Download Linux preview](https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz)** |
 
 On Windows, exit the previous version from the notification area, extract the archive and open `BlessedLine.exe`. After the first run, BlessedLine starts in the notification area when you sign in. Disable this from **Start with Windows** in **Settings**. On Debian or Ubuntu, the Linux preview uses Python 3 and Tk. [Linux instructions](../src/BlessedLine.Linux/README.md)
 
@@ -32,8 +32,15 @@ The gallery uses the Windows release with a sample counter and refreshes automat
 - On Windows, turn on **Turn off Wi-Fi at quota** and approve the administrator prompt. The topmost warning offers a configurable warning threshold, continued use and four quick quota extensions. If the app switched Wi-Fi off, continuing or adding enough quota restores the radio and tries the previous Windows Wi-Fi profile when it is available.
 - Use the small window to see the total and remaining quota and edit the limit. Change your language or theme in **Settings**.
 
-[Verification notes](dogrulama.md) · [Download page source](../site/)
-
-
 - Double-click an application for live traffic, a transfer quota and its Windows QoS upload cap. The row icon toggles Internet access. Right-click to pin favorites and use Settings to toggle traffic colors.
 - Ping shows round-trip latency to the selected connection’s local gateway. The Wi-Fi panel shows connection and nearby network details when Windows supplies them.
+
+## Usage and per-network quotas
+
+- Windows switches to the matching quota when the active network changes. To share one counter between two Wi-Fi names, join the second network and link it to the existing profile under **Usage → Network**. Use **Edit quota → Delete** to remove a counter. You can create a new one from the dashboard after deleting them all.
+- **Usage → History** shows download and upload separately. Select a day in the last 45 days to see its hourly traffic. **Export CSV** saves totals for the selected dates. The CSV excludes network names, IP addresses and full file paths.
+- **Usage → Applications** ranks today’s uploads and downloads or the last hour’s busiest apps. Closed apps still appear. You can group related processes in the measurement view. App rules continue to apply to individual executables.
+- Under **Usage → Network**, enter the remaining MB from the GSB portal at the start and end. Compare the portal decrease with locally measured downloads and with both directions combined.
+- **Usage → Ping** shows five minutes of gateway latency, loss and jitter. Compare idle latency with latency during normal use, or supply a different target IP.
+
+[Verification notes](dogrulama.md) · [Download page source](../site/)
