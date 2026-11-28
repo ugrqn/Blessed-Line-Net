@@ -91,6 +91,7 @@ try {
     (ById TaskbarQuotaCheck).GetCurrentPattern($toggle).Toggle()
     (ById MiniTrafficCheck).GetCurrentPattern($toggle).Toggle()
     Pick Sounds 'Sessiz'
+    if ((ById PreviewSoundButton).Current.IsEnabled) { throw 'The silent setting should disable its sound preview.' }
     Pick SoundEventList 'Limit doldu'
     Pick Sounds 'Yumuşak melodi'
     Press PreviewSoundButton
@@ -117,5 +118,11 @@ $script:app = Start-Process $path -PassThru
 try {
     Press SettingsButton
     if ((Saved).XpPalette -ne 2 -or (Saved).WarningSound -ne -1) { throw 'Appearance or sound preferences changed on restart.' }
+    Pick LanguageList 'English'
+    if ((ById PresentationOptions).Current.Name -ne 'Appearance and notifications') { throw 'The English settings were not visible.' }
+    Pick LanguageList 'العربية'
+    if ((Saved).Language -ne 'ar') { throw 'The right-to-left language was not applied.' }
+    $null = ById PaletteList
+    Write-Host 'New controls remained available in Turkish, English and Arabic.'
     Write-Host 'The presentation preferences survived restart.'
 } finally { Stop-App }
