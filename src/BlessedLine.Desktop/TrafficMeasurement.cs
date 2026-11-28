@@ -6,8 +6,9 @@ internal sealed class TrafficMeasurement : IDisposable
 {
     private ApplicationTraffic? _direct;
     private TrafficHelper? _helper;
+    private readonly bool _isolated = Environment.GetCommandLineArgs().Contains("--isolated-measurement");
     internal bool Elevated { get; } = IsAdministrator();
-    private bool CaptureDirectly => Elevated && !Environment.GetCommandLineArgs().Contains("--isolated-measurement");
+    private bool CaptureDirectly => Elevated && !_isolated;
     internal bool CanStart => CaptureDirectly ? _direct is null || _direct.Failed : _helper is null || _helper.Finished || !_helper.Capturing;
 
     internal void Start()

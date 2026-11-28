@@ -157,6 +157,18 @@ try {
     $upload = ById $ui::RootElement 'UploadCapInput'
     $upload.GetCurrentPattern($valuePattern).SetValue('1500')
     (ById $ui::RootElement 'ApplyUploadCap').GetCurrentPattern($invoke).Invoke()
+    $powerShellPeak = 0L
+    for ($i = 0; $i -lt 12; $i++) {
+        $workers = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($script:app.Id) AND Name='powershell.exe'")
+        foreach ($worker in $workers) {
+            $process = Get-Process -Id $worker.ProcessId -ErrorAction SilentlyContinue
+            if ($process) { $powerShellPeak = [Math]::Max($powerShellPeak, $process.WorkingSet64) }
+        }
+        if ((FixtureRule).UploadKbps -eq 1500) { break }
+        Start-Sleep -Milliseconds 50
+    }
+    if ($powerShellPeak -gt 0) { Write-Host ("Transient Windows PowerShell peak {0:N2} MiB" -f ($powerShellPeak / 1MB)) }
+    else { Write-Host 'Transient Windows PowerShell working set was not captured.' }
     Wait-Check { (FixtureRule).UploadKbps -eq 1500 } 'Per-app upload cap is saved'
     $qos = @(Get-NetQosPolicy | Where-Object Name -Like "$group.*")
     Write-Host ('NetQoS: ' + ($qos | Select-Object Name, AppPathName, ThrottleRate | ConvertTo-Json -Compress))

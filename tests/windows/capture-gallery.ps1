@@ -137,6 +137,14 @@ try {
     Start-Sleep -Seconds 3
     Save-Window $main 'aero-dashboard'
 
+    $insights = Control $main 'InsightsButton'
+    if ($insights) {
+        $insights.GetCurrentPattern($invoke).Invoke()
+        $history = Wait-ForWindow $aero 'Timeline'
+        Save-Window $history 'usage-history'
+        $history.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    }
+
     (Control $main 'MiniButton').GetCurrentPattern($invoke).Invoke()
     $compact = Wait-ForWindow $aero 'MiniQuotaButton'
     Save-Window $compact 'mini-panel'

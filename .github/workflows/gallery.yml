@@ -104,6 +104,8 @@ jobs:
           images = ("aero-dashboard", "xp-dashboard", "mini-panel", "application-details", "quota-warning")
           generated = Path("generated-gallery")
           current = Path("docs/gallery")
+          if version(generated / "version.txt")[:3] >= (0, 7, 0):
+              images += ("usage-history",)
           for name in images:
               data = (generated / f"{name}.png").read_bytes()
               width, height = struct.unpack_from(">II", data, 16)

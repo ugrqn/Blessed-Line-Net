@@ -165,7 +165,7 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
         var index = (UsagePoint.LocalDay(now), now.ToUnixTimeSeconds() / 60, key);
         if (_pending.Count >= PendingLimit && !_pending.ContainsKey(index))
         {
-            Flush();
+            Flush(force: !StorageFailed);
             if (_pending.Count >= PendingLimit && !_pending.ContainsKey(index)) return;
         }
         _pending.TryGetValue(index, out var previous);

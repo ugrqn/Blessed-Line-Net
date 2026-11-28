@@ -57,7 +57,7 @@
                 </ListView>
             </DockPanel>
         </TabItem>
-        <TabItem Header="{DynamicResource L_InsightsNetwork}">
+        <TabItem x:Name="NetworkPage" Header="{DynamicResource L_InsightsNetwork}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="10">
                     <TextBlock x:Name="ActiveNetwork" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8"/>

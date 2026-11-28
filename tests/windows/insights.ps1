@@ -2,6 +2,15 @@ param([Parameter(Mandatory)][string] $Executable)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class InsightsMouse
+{
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+}
+'@
 $exe = (Resolve-Path $Executable).Path
 $directory = Join-Path $env:LOCALAPPDATA 'BlessedLine'
 $state = Join-Path $directory 'state.json'
@@ -14,6 +23,7 @@ $scope = [System.Windows.Automation.TreeScope]
 $invoke = [System.Windows.Automation.InvokePattern]::Pattern
 $value = [System.Windows.Automation.ValuePattern]::Pattern
 $select = [System.Windows.Automation.SelectionItemPattern]::Pattern
+$walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
 
 function Find([string] $id) {
     $condition = [System.Windows.Automation.AndCondition]::new(
@@ -40,29 +50,35 @@ $script:app = Start-Process $exe -PassThru
 try {
     Invoke-Control 'InsightsButton'
     $null = Wait-Visible 'Timeline'
+    Write-Host 'History opened.'
     $page = Wait-Visible 'AppsPage'
     $page.GetCurrentPattern($select).Select()
     $null = Wait-Visible 'Rankings'
     $group = Wait-Visible 'GroupAppsBox'
     $group.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+    Write-Host 'Application rankings opened and grouping was toggled.'
+    (Wait-Visible 'NetworkPage').GetCurrentPattern($select).Select()
+    (Wait-Visible 'GsbBefore').GetCurrentPattern($value).SetValue('1000')
+    Invoke-Control 'GsbStart'
+    (Wait-Visible 'GsbAfter').GetCurrentPattern($value).SetValue('999')
+    Invoke-Control 'GsbEnd'
+    if ((Wait-Visible 'GsbResult').Current.Name -notlike '*1,00 MB*') { throw 'GSB comparison did not use the two portal values.' }
+    Write-Host 'The portal comparison calculated a 1 MB quota difference.'
     (Wait-Visible 'PingPage').GetCurrentPattern($select).Select()
     $null = Wait-Visible 'PingHost'
     $null = Wait-Visible 'PingStats'
 
-    $condition = [System.Windows.Automation.PropertyCondition]::new($ui::ProcessIdProperty, $script:app.Id)
-    $owner = $ui::RootElement.FindAll($scope::Children, $condition)
-    foreach ($window in $owner) {
-        if ($window.Current.Name -eq 'Kullanım') {
-            $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
-            break
-        }
-    }
+    Write-Host 'Ping opened.'
+    $window = Wait-Visible 'PingHost'
+    while ($window.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $window = $walker.GetParent($window) }
+    $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     Invoke-Control 'EditQuotaButton'
     $remove = Wait-Visible 'DeleteCounterButton'
-    # Invoke can wait for the modal dialog. A keyboard action posts the click and leaves the test free to confirm.
-    $remove.SetFocus()
-    $keys = New-Object -ComObject WScript.Shell
-    $keys.SendKeys('{SPACE}')
+    # A mouse click leaves the test free to confirm the modal dialog.
+    $bounds = $remove.Current.BoundingRectangle
+    $null = [InsightsMouse]::SetCursorPos([int]($bounds.Left + $bounds.Width / 2), [int]($bounds.Top + $bounds.Height / 2))
+    [InsightsMouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+    [InsightsMouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
     $confirmation = Wait-Visible '6'
     $confirmation.GetCurrentPattern($invoke).Invoke()
     $null = Wait-Visible 'AddFirstCounterButton'
@@ -70,6 +86,9 @@ try {
     $saved = Get-Content $state -Raw | ConvertFrom-Json
     if ($null -ne $saved.Counter -or @($saved.SavedCounters).Count -ne 0) { throw 'Deleted counter is still saved.' }
     Write-Host 'New history, ranking and ping tabs opened. The last counter was removed.'
+} catch {
+    Write-Host $_.ScriptStackTrace
+    throw
 } finally { Stop-App }
 
 $script:app = Start-Process $exe -PassThru
