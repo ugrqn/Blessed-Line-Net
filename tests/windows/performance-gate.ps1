@@ -110,13 +110,22 @@ try {
     }
     if (!$insights -or !$helper) { throw 'Live measurement helper did not start.' }
     $null = $insights.GetCurrentPattern($invoke).Invoke()
-    $owner = [System.Windows.Automation.PropertyCondition]::new($ui::ProcessIdProperty, $process.Id)
+    $timelineCondition = [System.Windows.Automation.AndCondition]::new(
+        [System.Windows.Automation.PropertyCondition]::new($ui::ProcessIdProperty, $process.Id),
+        [System.Windows.Automation.PropertyCondition]::new($ui::AutomationIdProperty, 'Timeline'))
+    $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
     $history = $null
-    for ($i=0; $i -lt 35 -and !$history; $i++) {
+    for ($i=0; $i -lt 60 -and !$history; $i++) {
+        if ($process.HasExited) { throw "Application exited while opening history with code $($process.ExitCode)." }
         Start-Sleep -Milliseconds 150
-        foreach ($window in $ui::RootElement.FindAll($scope::Children, $owner)) {
-            if (ById $window 'Timeline') { $history = $window; break }
+        $timeline = $ui::RootElement.FindFirst($scope::Descendants, $timelineCondition)
+        if ($timeline -and !$timeline.Current.IsOffscreen) {
+            $history = $timeline
+            while ($history -and $history.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) {
+                $history = $walker.GetParent($history)
+            }
         }
+        if (!$history -and $i -eq 20) { $insights.GetCurrentPattern($invoke).Invoke() }
     }
     if (!$history) { throw 'History window did not open.' }
     $uri = 'https://raw.githubusercontent.com/microsoft/win32metadata/main/generation/WinSDK/RecompiledIdlHeaders/um/fwpmu.h'

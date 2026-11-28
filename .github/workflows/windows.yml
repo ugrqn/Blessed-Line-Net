@@ -5,6 +5,12 @@ on:
     tags: ['v*-preview']
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      package_version:
+        description: Windows package version to verify, for example 0.7.0
+        type: string
+        required: true
 permissions:
   contents: read
 jobs:
@@ -14,9 +20,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') && '["x64","x86"]' || '["x64"]') }}
+        arch: ${{ fromJSON((startsWith(github.ref, 'refs/tags/v') || inputs.package_version != '') && '["x64","x86"]' || '["x64"]') }}
     env:
       BLESSED_EXE: ./src/BlessedLine.Desktop/bin/Release/net10.0-windows/BlessedLine.exe
+      BLESSED_PACKAGE_VERSION: ${{ inputs.package_version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -33,7 +40,7 @@ jobs:
           dotnet test BlessedLine.slnx -c Release --no-build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Get the downloadable package for this release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.package_version != ''
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: downloads
@@ -42,11 +49,13 @@ jobs:
           sparse-checkout: |
             /*.7z
           sparse-checkout-cone-mode: false
-      - name: Test the packaged executable on release tags
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Test the packaged executable
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.package_version != ''
         shell: pwsh
         run: |
-          $version = $env:GITHUB_REF_NAME -replace '^v','' -replace '-preview$',''
+          $version = $env:BLESSED_PACKAGE_VERSION
+          if (!$version) { $version = $env:GITHUB_REF_NAME -replace '^v','' -replace '-preview$','' }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a version like 0.7.0.' }
           $archive = "release-files/BlessedLine-$version-win-${{ matrix.arch }}.7z"
           Get-FileHash $archive -Algorithm SHA256
           & 7z x $archive -oportable
@@ -56,7 +65,7 @@ jobs:
       - name: Check live measurement, startup and history performance
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -or $env:BLESSED_PACKAGE_VERSION) {
               ./tests/windows/performance-gate.ps1 -Executable $env:BLESSED_EXE -ReferenceArchive 'release-files/BlessedLine-0.6.2-win-${{ matrix.arch }}.7z'
           } else {
               ./tests/windows/performance-gate.ps1 -Executable $env:BLESSED_EXE
@@ -69,7 +78,7 @@ jobs:
         if: ${{ !cancelled() }}
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -or $env:BLESSED_PACKAGE_VERSION) {
               ./tests/windows/tray-startup.ps1 -Executable $env:BLESSED_EXE -ReferenceArchive 'release-files/BlessedLine-0.5.0-win-${{ matrix.arch }}.7z'
           } else {
               ./tests/windows/tray-startup.ps1 -Executable $env:BLESSED_EXE
