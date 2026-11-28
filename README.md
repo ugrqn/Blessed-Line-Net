@@ -29,6 +29,10 @@ Windows’ta eski sürüm açıksa bildirim alanındaki simgeden **Çıkış**�
 
 [![BlessedLine küçük paneli](docs/gallery/mini-panel.png)](docs/gallery/mini-panel.png)
 
+**Kullanım geçmişi** indirme ve yüklemeyi ayrı gösterir. Aynı pencerede uygulama sıralaması, GSB karşılaştırması ve ping sekmeleri bulunur.
+
+[![BlessedLine kullanım geçmişi](docs/gallery/usage-history.png)](docs/gallery/usage-history.png)
+
 Görseller, örnek bir sayaçla çalışan Windows sürümünden alınır ve yeni Windows sürümlerinde otomatik yenilenir. [Görsellerin sürümü](docs/gallery/version.txt) · [Galeri iş akışı](.github/workflows/gallery.yml)
 
 ## Uygulamalar ve sayaçlar

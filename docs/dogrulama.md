@@ -40,6 +40,8 @@ Boşta ve canlı ölçüm senaryoları yaklaşık 100 ms aralıkla örneklendi. 
 
 Fiziksel Wi-Fi ağları arasında geçiş, radyo kapatma ve geri bağlanma, canlı GSB portalı ve %125/%150 sistem ekran ölçekleri için doğrulama bekliyor. GitHub profil düzenlemesi bağlı hesabın HTTP 403 yetki yanıtına takıldı. [Sürüm ve sağlama toplamları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.0-preview) · [Galeri](gallery/)
 
+Yayımdan sonra iki Windows arşivi ve indirme kartları herkese açık bağlantılardan yeniden indirildi. SHA-256 değerleri yerel yayın manifestiyle eşleşti. Yeni paketten alınan altı galeri görseli kırpma, okunabilirlik ve ekrandaki örnek veriler için kontrol edildi. [Otomatik galeri kaydı](https://github.com/ugrqn/Blessed-Line-Net/actions/runs/46180929107)
+
 ## BlessedLine 0.6.2
 
 Temiz Windows açılışında ana pencere açıldı. Sayaç 1.000 MB kota ve 100 MB uyarı payıyla kaydedildi. Yerel Wi-Fi kesme seçeneği kapalıydı. Windows Başlangıç klasöründeki BlessedLine kısayolunun görünen adı, simgesi, EXE hedefi ve tepsi parametresi doğrulandı. Eski Başlangıç kaydının taşınması ve Ayarlar’dan devre dışı bırakıp geri açma da test edildi.

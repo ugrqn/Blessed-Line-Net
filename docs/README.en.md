@@ -26,6 +26,10 @@ The **mini panel** keeps speeds and remaining quota visible in a corner of the s
 
 [![BlessedLine mini panel](gallery/mini-panel.png)](gallery/mini-panel.png)
 
+**Usage history** shows downloads and uploads separately. The same window includes application rankings, the GSB comparison and ping.
+
+[![BlessedLine usage history](gallery/usage-history.png)](gallery/usage-history.png)
+
 The gallery uses the Windows release with a sample counter and refreshes automatically when a new Windows release is published. [Screenshot version](gallery/version.txt) · [Gallery workflow](../.github/workflows/gallery.yml)
 
 - Track total traffic and the remaining quota on the selected connection. Windows requests per-app measurement at startup. Approve the Windows administrator prompt when required. You can turn measurement off from Settings.
