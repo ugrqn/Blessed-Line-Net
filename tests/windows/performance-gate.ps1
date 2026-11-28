@@ -130,7 +130,24 @@ try {
     }
     Write-Host ("Live capture plus open history peak {0:N2} MiB" -f ($peak / 1MB))
     if ($peak -gt 100MB) { throw 'Live Windows app and helper exceeded 100 MiB.' }
-    if (!(Test-Path (Join-Path $stateDir 'usage.db'))) { throw 'The Windows history database was not created.' }
+    Stop-App $download
+    $apps = ById $history 'AppsPage'
+    $apps.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $database = Join-Path $stateDir 'usage.db'
+    $verify = @'
+import sqlite3, sys, time
+for attempt in range(20):
+    with sqlite3.connect(sys.argv[1]) as db:
+        count = db.execute("select coalesce(sum(download),0) from usage where category='a:curl'").fetchone()[0]
+    if count > 0:
+        print("History kept the download after curl exited:", count, "bytes")
+        break
+    time.sleep(.2)
+else:
+    raise SystemExit("No attributed download in the Windows usage database")
+'@
+    $verify | python - $database
+    if ($LASTEXITCODE -ne 0) { throw 'The Windows history database did not retain the measured download.' }
 } finally {
     Stop-App $download
     Stop-App $process
