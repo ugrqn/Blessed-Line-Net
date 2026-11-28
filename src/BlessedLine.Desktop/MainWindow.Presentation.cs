@@ -45,6 +45,7 @@ public partial class MainWindow
 
     private void PresentationChanged(object sender, RoutedEventArgs e)
     {
+        if (!_ready) return;
         _settings.MiniTrafficIndicators = MiniTrafficCheck.IsChecked == true;
         _settings.TaskbarQuota = TaskbarQuotaCheck.IsChecked == true;
         _settings.TrayStatus = TrayStatusCheck.IsChecked == true;
