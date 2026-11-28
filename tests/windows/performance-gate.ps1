@@ -5,6 +5,15 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class PerformanceDesktop
+{
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int cx, int cy, uint flags);
+}
+'@
 $app = (Resolve-Path $Executable).Path
 $stateDir = Join-Path $env:LOCALAPPDATA 'BlessedLine'
 New-Item $stateDir -ItemType Directory -Force | Out-Null
@@ -176,7 +185,20 @@ else:
     if ($LASTEXITCODE -ne 0) { throw 'The Windows history database did not retain the measured download.' }
     $history.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     $download = Start-Process curl.exe -ArgumentList @('--silent','--fail','--limit-rate','8k','--max-time','35','--output','NUL',$uri) -PassThru
-    (Wait-Control $process 'SettingsButton').GetCurrentPattern($invoke).Invoke()
+    $settings = Wait-Control $process 'SettingsButton'
+    $owner = $settings
+    while ($owner.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) { $owner = $walker.GetParent($owner) }
+    $handle = [IntPtr]$owner.Current.NativeWindowHandle
+    $null = [PerformanceDesktop]::SetWindowPos($handle, [IntPtr](-1), 0, 0, 0, 0, 0x43)
+    $null = [PerformanceDesktop]::SetForegroundWindow($handle)
+    Start-Sleep -Milliseconds 400
+    $settings.GetCurrentPattern($invoke).Invoke()
+    $viewport = Wait-Control $process 'SettingsViewport'
+    $scrollPattern = [System.Windows.Automation.ScrollPattern]::Pattern
+    $scroll = $null
+    if ($viewport.TryGetCurrentPattern($scrollPattern, [ref]$scroll) -and $scroll.Current.VerticallyScrollable) {
+        $scroll.SetScrollPercent(-1, 100)
+    }
     (Wait-Control $process 'PresentationOptions').GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     Measure-Live $process $helper 'Live capture plus appearance settings'
     (Wait-Control $process 'MiniButton').GetCurrentPattern($invoke).Invoke()
