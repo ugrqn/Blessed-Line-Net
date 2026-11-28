@@ -24,6 +24,31 @@ function ById($parent, [string] $id) {
         [System.Windows.Automation.PropertyCondition]::new($ui::AutomationIdProperty, $id))
 }
 
+function Wait-Control($process, [string] $id) {
+    $condition = [System.Windows.Automation.AndCondition]::new(
+        [System.Windows.Automation.PropertyCondition]::new($ui::AutomationIdProperty, $id),
+        [System.Windows.Automation.PropertyCondition]::new($ui::ProcessIdProperty, $process.Id))
+    for ($i=0; $i -lt 45; $i++) {
+        $element = $ui::RootElement.FindFirst($scope::Descendants, $condition)
+        if ($element -and !$element.Current.IsOffscreen) { return $element }
+        if ($process.HasExited) { throw "BlessedLine exited while opening $id." }
+        Start-Sleep -Milliseconds 150
+    }
+    throw "Could not find the visible $id control."
+}
+
+function Measure-Live($process, $helper, [string] $scenario) {
+    $peak = 0
+    for ($i=0; $i -lt 60; $i++) {
+        $process.Refresh(); $helper.Refresh()
+        if ($process.HasExited -or $helper.HasExited) { throw "Measurement stopped during $scenario." }
+        $peak = [Math]::Max($peak, $process.WorkingSet64 + $helper.WorkingSet64)
+        Start-Sleep -Milliseconds 100
+    }
+    Write-Host ("{0} peak {1:N2} MiB" -f $scenario, ($peak / 1MB))
+    if ($peak -gt 100MB) { throw "$scenario exceeded 100 MiB." }
+}
+
 function Stop-App($process) {
     if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }
 }
@@ -130,15 +155,7 @@ try {
     if (!$history) { throw 'History window did not open.' }
     $uri = 'https://raw.githubusercontent.com/microsoft/win32metadata/main/generation/WinSDK/RecompiledIdlHeaders/um/fwpmu.h'
     $download = Start-Process curl.exe -ArgumentList @('--silent','--fail','--limit-rate','8k','--max-time','35','--output','NUL',$uri) -PassThru
-    $peak = 0
-    for ($i=0; $i -lt 60; $i++) {
-        $process.Refresh(); $helper.Refresh()
-        if ($process.HasExited -or $helper.HasExited) { throw 'Measurement stopped during stress sampling.' }
-        $peak = [Math]::Max($peak, $process.WorkingSet64 + $helper.WorkingSet64)
-        Start-Sleep -Milliseconds 100
-    }
-    Write-Host ("Live capture plus open history peak {0:N2} MiB" -f ($peak / 1MB))
-    if ($peak -gt 100MB) { throw 'Live Windows app and helper exceeded 100 MiB.' }
+    Measure-Live $process $helper 'Live capture plus open history'
     Stop-App $download
     $apps = ById $history 'AppsPage'
     $apps.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
@@ -157,6 +174,19 @@ else:
 '@
     $verify | python - $database
     if ($LASTEXITCODE -ne 0) { throw 'The Windows history database did not retain the measured download.' }
+    $history.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    $download = Start-Process curl.exe -ArgumentList @('--silent','--fail','--limit-rate','8k','--max-time','35','--output','NUL',$uri) -PassThru
+    (Wait-Control $process 'SettingsButton').GetCurrentPattern($invoke).Invoke()
+    (Wait-Control $process 'PresentationOptions').GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+    Measure-Live $process $helper 'Live capture plus appearance settings'
+    (Wait-Control $process 'MiniButton').GetCurrentPattern($invoke).Invoke()
+    $indicator = Wait-Control $process 'MiniDownloadLabel'
+    for ($i=0; $i -lt 30 -and $indicator.Current.HelpText -ne 'İndirme etkin'; $i++) {
+        Start-Sleep -Milliseconds 200
+    }
+    if ($indicator.Current.HelpText -ne 'İndirme etkin') { throw 'The mini arrow did not respond to the live download.' }
+    Write-Host 'Mini panel signalled a live download.'
+    Measure-Live $process $helper 'Live capture plus mini panel'
 } finally {
     Stop-App $download
     Stop-App $process

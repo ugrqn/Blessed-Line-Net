@@ -54,6 +54,8 @@ foreach ($exhausted in @($false, $true)) {
             $alert = Wait-ForQuotaWindow $process 'Kotanız bitmek üzere'
             $remaining = (Control $alert 'Remaining').Current.Name
             if ($remaining -notmatch 'MB.*kaldı') { throw "Remaining quota is missing: $remaining" }
+            $insight = Control $alert 'DownloadInsight'
+            if ($insight -and !$insight.Current.IsOffscreen) { throw 'An application was named when measurement was disabled.' }
             $menu = Control $alert 'ExtensionMenu'
             $menu.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
             Start-Sleep -Milliseconds 300
