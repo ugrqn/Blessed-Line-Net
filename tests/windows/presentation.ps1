@@ -118,11 +118,25 @@ $script:app = Start-Process $path -PassThru
 try {
     Press SettingsButton
     if ((Saved).XpPalette -ne 2 -or (Saved).WarningSound -ne -1) { throw 'Appearance or sound preferences changed on restart.' }
-    Pick LanguageList 'English'
-    if ((ById PresentationOptions).Current.Name -ne 'Appearance and notifications') { throw 'The English settings were not visible.' }
-    Pick LanguageList 'العربية'
-    if ((Saved).Language -ne 'ar') { throw 'The right-to-left language was not applied.' }
-    $null = ById PaletteList
-    Write-Host 'New controls remained available in Turkish, English and Arabic.'
     Write-Host 'The presentation preferences survived restart.'
 } finally { Stop-App }
+
+foreach ($language in @('en', 'ar')) {
+    $localized = Saved
+    $localized.Language = $language
+    $localized | ConvertTo-Json -Depth 12 | Set-Content $state
+    $script:app = Start-Process $path -PassThru
+    try {
+        Press SettingsButton
+        $null = ById PaletteList
+        if ((ById PresentationOptions).Current.Name -ne 'Appearance and notifications') {
+            throw "Appearance settings were not displayed in $language."
+        }
+        if ($language -eq 'ar') {
+            $left = (ById MiniButton).Current.BoundingRectangle.Left
+            $brand = (ById BrandIcon).Current.BoundingRectangle.Left
+            if ($left -ge $brand) { throw 'The Arabic title bar was not right to left.' }
+        }
+    } finally { Stop-App }
+}
+Write-Host 'New controls were available in Turkish, English and the Arabic right-to-left layout.'
