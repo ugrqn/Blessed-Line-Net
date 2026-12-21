@@ -95,8 +95,9 @@ public sealed class BackupArchiveTests : IDisposable
         Folder("staged");
         File.WriteAllText(At("staged", "state.json"), "restored");
         History(At("staged", "usage.db"), 500);
-        using (new FileStream(Path.Combine(current, "usage.db"), FileMode.Open, FileAccess.Read, FileShare.None))
-            Assert.ThrowsAny<IOException>(() => BackupArchive.Apply(At("staged"), current));
+        // A folder with the name of the kept file stops the second swap on every operating system.
+        Directory.CreateDirectory(Path.Combine(current, "usage.db.before-restore"));
+        Assert.ThrowsAny<Exception>(() => BackupArchive.Apply(At("staged"), current));
         Assert.Equal("current", File.ReadAllText(Path.Combine(current, "state.json")));
         Assert.Equal(7, Download(Path.Combine(current, "usage.db")));
     }
