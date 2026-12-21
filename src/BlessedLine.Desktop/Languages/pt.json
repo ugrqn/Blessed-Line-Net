@@ -261,6 +261,8 @@
   "ForecastDays": "~{0} d",
   "ForecastWarning": "{0}: nesse ritmo, a cota pode acabar em {1}. Renovação em {2}.",
   "ForecastNotify": "Avisar se a cota mensal for acabar antes do tempo",
+  "UnusualUsage": "{0} usou uma quantidade incomum de dados na última hora: ↓ {1} · ↑ {2}",
+  "UnusualNotify": "Avisar se um aplicativo usar muito mais dados que o normal",
   "SystemTraffic": "Sistema do Windows",
   "WifiOtherNetwork": "Este contador pertence a outra rede. Conecte-se primeiro a essa rede.",
   "WifiArmedFull": "Ativado, mas a cota já acabou. Passa a valer ao adicionar cota ou zerar o contador.",

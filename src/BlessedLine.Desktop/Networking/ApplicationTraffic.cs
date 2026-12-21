@@ -214,6 +214,9 @@ internal static class ApplicationName
         _ => name
     };
 
+    /// <summary>Display name for a process name kept in the usage history.</summary>
+    public static string FromProcess(string name) => name == "svchost" ? TextCatalog.Format("WindowsService") : GroupFromName(name);
+
     public static string FromPath(string? path)
     {
         if (path is null) return TextCatalog.Format("Unattributed");

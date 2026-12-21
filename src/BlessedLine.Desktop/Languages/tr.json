@@ -261,6 +261,8 @@
   "ForecastDays": "~{0} gün",
   "ForecastWarning": "{0}: Bu hızla kotan {1} tarihinde bitebilir. Yenilenme: {2}.",
   "ForecastNotify": "Aylık kota erken bitecekse bildir",
+  "UnusualUsage": "{0} son bir saatte alışılmadık kadar çok veri kullandı: ↓ {1} · ↑ {2}",
+  "UnusualNotify": "Bir uygulama normalinden çok veri kullanırsa bildir",
   "SystemTraffic": "Windows sistemi",
   "WifiOtherNetwork": "Bu sayaç başka bir ağa ait. Önce o ağa bağlanın.",
   "WifiArmedFull": "Açık, ama kota zaten dolu. Kota eklediğinizde veya sayaç sıfırlandığında devreye girer.",

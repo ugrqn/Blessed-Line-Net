@@ -24,6 +24,7 @@ public partial class App : Application
     private bool _clearingPolicies;
     private readonly AppUpdater _updater = new();
     private System.Windows.Threading.DispatcherTimer? _updateTimer;
+    private UnusualUsageWarning? _unusual;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -98,6 +99,7 @@ public partial class App : Application
         else
             ShowWindow(mini: false);
         StartUpdates(e.Args);
+        _unusual = new UnusualUsageWarning(_settings, _usage, _tray);
     }
 
     private void StartUpdates(string[] args)
@@ -249,6 +251,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _updateTimer?.Stop();
+        _unusual?.Dispose();
         _updater.Dispose();
         _listener?.Unregister(null);
         _restore?.Dispose();

@@ -261,6 +261,8 @@
   "ForecastDays": "~{0} d",
   "ForecastWarning": "{0}: At this pace your quota may run out on {1}. It renews on {2}.",
   "ForecastNotify": "Notify when a monthly quota will run out early",
+  "UnusualUsage": "{0} used an unusual amount of data in the last hour: ↓ {1} · ↑ {2}",
+  "UnusualNotify": "Notify when an application uses far more data than usual",
   "SystemTraffic": "Windows system",
   "WifiOtherNetwork": "This counter belongs to another network. Connect to that network first.",
   "WifiArmedFull": "On, but the quota is already full. It takes effect once you add quota or the counter resets.",
