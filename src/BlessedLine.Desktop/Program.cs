@@ -30,5 +30,6 @@ internal static class Program
         app.InitializeComponent();
         app.Run();
         UpdateRestart.Run();
+        BackupRestore.Run();
     }
 }

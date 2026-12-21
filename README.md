@@ -50,6 +50,10 @@ Görseller, örnek bir sayaçla çalışan Windows sürümünden alınır ve yen
 
 **Ayarlar → Güncellemeleri denetle** yeni sürümü GitHub’dan sorar, indirme boyutunu gösterir ve onaylarsan uygulamayı yenileyip yeniden açar. Çoğu güncelleme 1 MB’den küçüktür. İndirilen dosyaların imzası denetlenir, yeni sürüm açılmazsa önceki sürüm geri gelir. Günlük otomatik denetim aynı bölümden kapatılabilir ve onayın olmadan indirme yapmaz. Program Files’a kurulan kopyalar ve Linux sürümü uygulama içinden güncellenmez. [Yayın adımları](docs/guncelleme-yayini.md)
 
+## Yedekleme
+
+**Ayarlar → Yedekle…** sayaçları, ayarları ve kullanım geçmişini tek bir `.zip` dosyasına kaydeder. **Geri yükle…** dosyayı denetler, onayından sonra uygulamayı yeniden başlatır ve önceki verileri `%LOCALAPPDATA%\BlessedLine` içinde `.before-restore` uzantısıyla saklar. Uygulama engelleri, hız sınırları ve Wi-Fi kesme ayarı bilgisayara özgü olduğu için yedekten alınmaz. Yedekte ağ ve uygulama adları bulunur, dosyayı paylaşırken bunu göz önünde bulundur.
+
 ## Ağ kotaları ve kullanım geçmişi
 
 - Windows’ta ağ değiştiğinde BlessedLine o ağın sayacını seçer. Evdeki iki Wi-Fi adını aynı sayaçta toplamak için ikinci ağa bağlanıp **Kullanım → Ağ** bölümünde mevcut ağı seç. **Kotayı düzenle → Sil** seçili sayacı kaldırır. Tüm sayaçları silersen ana ekrandan yeniden sayaç ekleyebilirsin.

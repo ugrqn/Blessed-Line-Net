@@ -208,6 +208,10 @@
                             <CheckBox x:Name="UpdateCheck" Checked="UpdateCheckChanged" Unchecked="UpdateCheckChanged" Margin="0,0,0,6"><TextBlock Text="{DynamicResource L_UpdateDaily}" TextWrapping="Wrap"/></CheckBox>
                             <Button x:Name="UpdateButton" Content="{DynamicResource L_UpdateCheckNow}" Click="CheckForUpdates" HorizontalAlignment="Left"/>
                             <TextBlock x:Name="UpdateStatus" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                            <WrapPanel Margin="0,0,0,6">
+                                <Button x:Name="BackupButton" Content="{DynamicResource L_BackupCreate}" ToolTip="{DynamicResource L_BackupHint}" Click="SaveBackup" Margin="0,0,6,4"/>
+                                <Button x:Name="RestoreBackupButton" Content="{DynamicResource L_BackupRestore}" Click="RestoreBackup" Margin="0,0,0,4"/>
+                            </WrapPanel>
                             <Expander x:Name="PresentationOptions" Header="{DynamicResource L_PresentationOptions}">
                                 <StackPanel Margin="4,6,4,0">
                                     <CheckBox x:Name="MiniTrafficCheck" Checked="PresentationChanged" Unchecked="PresentationChanged" Margin="0,0,0,4"><TextBlock Text="{DynamicResource L_MiniTrafficIndicators}" TextWrapping="Wrap"/></CheckBox>
