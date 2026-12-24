@@ -154,6 +154,7 @@ public partial class MainWindow : Window
         try
         {
             var list = AdapterChoice.Connected();
+            _wifi.NoticeReconnected(list);
             var pin = _settings.WifiRecovery is not null || _wifiQuota is not null;
             var selected = AdapterMeter.Preferred(list, pin ? _settings.AdapterId : _adapter?.Id ?? _settings.AdapterId, pin);
 

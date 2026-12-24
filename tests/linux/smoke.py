@@ -44,5 +44,8 @@ with tempfile.TemporaryDirectory() as temporary:
         assert radio.call_args.args == (True,)
     monitor.close()
     assert app.read_state()["limit"] == 500_000_000
+    (app.STATE_DIR / "settings.json").write_text("{ broken", encoding="utf-8")
+    assert app.read_state()["limit"] is None
+    assert (app.STATE_DIR / "settings.json.unreadable").read_text(encoding="utf-8") == "{ broken"
 
 print("Linux UI, 11 languages, quota threshold and Wi-Fi command path passed.")

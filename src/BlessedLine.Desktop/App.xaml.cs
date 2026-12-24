@@ -287,7 +287,12 @@ public partial class App : Application
     private void ExitApplication()
     {
         if (MainWindow is MainWindow window) window.Quit();
-        else Shutdown();
+        else
+        {
+            // The main window does this when it closes; without one, leaving would keep Wi-Fi off.
+            _wifi?.Restore(reconnect: false);
+            Shutdown();
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

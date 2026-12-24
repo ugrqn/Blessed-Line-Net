@@ -1,5 +1,21 @@
 # Doğrulama kaydı
 
+## BlessedLine 0.8.1
+
+GitHub yayınındaki x64 ve x86 arşivleri indirildi, SHA-256 değerleri yayındaki listeyle eşleşti ve Windows Server 2025 üzerinde çalıştırıldı. x86 arşivi Windows’un 32 bit uyumluluk katmanında çalıştı. 76 çekirdek testi ve iki mimarideki uygulama kontrolleri geçti. [Windows paket testi](https://github.com/ugrqn/Blessed-Line-Net/actions/runs/51432638119)
+
+| Ölçüt | Windows x64 | Windows x86 |
+|---|---:|---:|
+| Canlı ölçüm + geçmiş | 95,01 MiB | 94,98 MiB |
+| Canlı ölçüm + görünüm ayarları | 94,98 MiB | 95,00 MiB |
+| Canlı ölçüm + küçük panel | 94,98 MiB | 94,96 MiB |
+| Ana uygulama + bağlantı bekleyen yardımcı | 94,97 MiB | 95,00 MiB |
+| Açılış süresi, 0.7.0 → 0.8.1 | 2.218 → 1.131 ms | 5.351 → 1.409 ms |
+| Boş tepsi CPU, 0.7.0 → 0.8.1 | %0,36 → %0,29 | %0,30 → %0,42 |
+| QoS sırasında geçici Windows PowerShell | 89,01 MiB | 100,45 MiB |
+
+Kurulum programı bu testte çalıştırılmadı. Fiziksel Wi-Fi’de radyo kapatma ve geri bağlanma donanım testi gerektiriyor. [Sürüm notları](surum-notlari-0.8.1.md)
+
 ## BlessedLine 0.7.1
 
 Windows Server 2025 çalıştırıcısında 36 çekirdek testi ve iki mimaride 32 uygulama kontrolü geçti. x86 arşivi Windows’un 32 bit uyumluluk katmanında çalıştırıldı. Temiz açılış, önceden kaydedilen sayaç ve uygulama kurallarıyla yükseltme, tepsi, küçük panel, kota uyarısı, kota ekleme, Wi-Fi bilgileri ve uygulama sınırları kontrol edildi. [Windows paket testi](https://github.com/ugrqn/Blessed-Line-Net/actions/runs/46186500177)

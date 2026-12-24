@@ -65,7 +65,7 @@ From 0.8.0, **Settings → Check for updates** is enough. If an older version is
 <summary>Counters, applications and ping</summary>
 
 - Track total traffic and the remaining quota on the selected connection. Windows requests per-app measurement at startup. Approve the Windows administrator prompt when required. You can turn measurement off from Settings.
-- On Windows, turn on **Turn off Wi-Fi at quota** and approve the administrator prompt. The topmost warning offers a configurable warning threshold, continued use and four quick quota extensions. If the app switched Wi-Fi off, continuing or adding enough quota restores the radio and tries the previous Windows Wi-Fi profile when it is available.
+- On Windows, turn on **Turn off Wi-Fi at quota** and approve the administrator prompt. The topmost warning offers a configurable warning threshold, continued use and four quick quota extensions. If the app switched Wi-Fi off, continuing or adding enough quota restores the radio and tries the previous Windows Wi-Fi profile when it is available. If you turn Wi-Fi on in Windows yourself, counting continues.
 - Use the small window to see the total and remaining quota and edit the limit. Change your language or theme in **Settings**.
 
 - Double-click an application for live traffic, a transfer quota and its Windows QoS upload cap. The row icon toggles Internet access. Right-click to pin favorites and use Settings to toggle traffic colors.
@@ -172,7 +172,7 @@ Küçülttüğünde ekranın üstünde duran cam bir ada. Tıklayınca damla gib
 - **Kotayı düzenle…** bölümünde kota ile **Uyarı payı (MB)** birlikte kaydedilir. İlk açılışta toplam kota 1.000 MB, uyarı payı 100 MB’dir. Yeni sayaçların uyarı payı 100 MB’dir. Mevcut sayaçların kaydedilmiş değeri korunur. Erken uyarıyı kapatmak için payı 0 yapabilirsin.
 - Aylık kotada BlessedLine dönem içindeki hızına bakar. Kota yenilenmeden en az bir gün önce bitecek gibiyse tahmini bitiş tarihini dönem başına bir kez bildirir. Tahmin için en az üç gün ve kotanın beşte birinin kullanılmış olması gerekir. **Ayarlar → Görünüm ve bildirimler** bölümünden kapatabilirsin.
 - Uyarı ve kota doldu pencereleri önde açılır. **Kullanmaya devam et**, **Kota ekle** menüsündeki +100, +200, +500 ve +1000 MB seçeneklerinden biri ya da **Wi-Fi’yi kapat** ile işlem yapabilirsin. Pencere açıkken sayaç çalışır.
-- **Kota dolunca Wi-Fi’yi kapat** seçeneği kayıtlıysa yeni trafik kotayı geçtiğinde ve cihaz yetkileri izin verdiğinde bu bilgisayarın seçili Wi-Fi radyosu kapanır. Kota dolduktan sonra devam etmek veya yeterli kota eklemek radyoyu açar. Windows eski ağ profilini okumaya izin verdiyse BlessedLine aynı profile bağlanmayı dener.
+- **Kota dolunca Wi-Fi’yi kapat** seçeneği kayıtlıysa yeni trafik kotayı geçtiğinde ve cihaz yetkileri izin verdiğinde bu bilgisayarın seçili Wi-Fi radyosu kapanır. Kota dolduktan sonra devam etmek veya yeterli kota eklemek radyoyu açar. Windows eski ağ profilini okumaya izin verdiyse BlessedLine aynı profile bağlanmayı dener. Wi-Fi’yi Windows’tan kendin açarsan sayaç kaldığı yerden devam eder.
 - **Ayarlar…** içinde **XP Klasik** veya **Windows 7 Aero** görünümünü seçebilirsin. Pencere çerçevesi, yazı tipi ve denetimler temayla birlikte değişir. Ana pencerede uygulama listesini gizleyebilirsin. Dili Türkçe ve on ek dil arasından seçebilir, üç uyarı sesini dinleyebilirsin.
 
 </details>
