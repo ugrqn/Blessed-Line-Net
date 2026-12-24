@@ -18,6 +18,7 @@ public static class BackupDialogs
     [DllImport("user32.dll")] private static extern int GetDlgCtrlID(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder name, int size);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr first, string text);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr first, StringBuilder text);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr first, IntPtr second);
 
     private static string Class(IntPtr window)
@@ -46,6 +47,7 @@ public static class BackupDialogs
     }
 
     public static void Write(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }
+    public static string Read(IntPtr edit) { var text = new StringBuilder(1024); SendMessage(edit, 0x000D, (IntPtr)1024, text); return text.ToString(); }
     public static void Click(IntPtr button) { PostMessage(button, 0x00F5, IntPtr.Zero, IntPtr.Zero); }
 }
 '@
@@ -101,9 +103,13 @@ function Find-InDialog($process, [string] $kind, [int] $id) {
 
 function Choose-File($process, [int] $editId) {
     $edit = Find-InDialog $process 'Edit' $editId
-    # The dialog fills in its own suggestion while it opens.
-    Start-Sleep -Seconds 1
-    [BackupDialogs]::Write($edit, $backup)
+    # The dialog fills in its own suggestion while it opens, on a slow machine even seconds later.
+    $settled = 0
+    for ($attempt = 0; $attempt -lt 20 -and $settled -lt 4; $attempt++) {
+        if ([BackupDialogs]::Read($edit) -eq $backup) { $settled++ } else { $settled = 0; [BackupDialogs]::Write($edit, $backup) }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($settled -lt 4) { throw "The dialog did not take the file name: $([BackupDialogs]::Read($edit))" }
     [BackupDialogs]::Click((Find-InDialog $process 'Button' 1))
 }
 
@@ -119,8 +125,10 @@ try {
     Press $process 'SettingsButton'
     Press $process 'BackupButton'
     Choose-File $process 1001
-    try { Wait-For { Test-Path $backup } 'No backup was written.' | Out-Null }
+    $suggested = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "BlessedLine-$(Get-Date -Format yyyy-MM-dd).zip"
+    try { $backup = Wait-For { $backup, $suggested | Where-Object { Test-Path $_ } | Select-Object -First 1 } 'No backup was written.' }
     catch { Show-Progress $process; throw }
+    Write-Host "Backup written to $(Split-Path $backup -Leaf)."
     Start-Sleep -Seconds 1
     $process.Kill(); $process.WaitForExit()
 
