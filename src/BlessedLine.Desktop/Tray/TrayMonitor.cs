@@ -44,7 +44,7 @@ internal sealed class TrayMonitor : IDisposable
         _usage.Flush(force: false);
         try
         {
-            if (_settings.WifiRecovery is not null)
+            if (_settings.WifiRecovery is not null && !_wifi.NoticeReconnected(AdapterChoice.Connected()))
             {
                 _tray.UpdateBadge(_usage.DisplayState(_settings.Counter), _settings.TrayStatus);
                 _tray.Update("—", "—", TextCatalog.Format("WifiOff"));

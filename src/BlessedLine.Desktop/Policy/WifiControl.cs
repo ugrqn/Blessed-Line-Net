@@ -7,6 +7,8 @@ namespace BlessedLine.Desktop;
 
 internal sealed class WifiControl(WindowStateData settings, SettingsStore store, AdapterMeter meter, Action<string> report)
 {
+    private static readonly TimeSpan SwitchOffTime = TimeSpan.FromSeconds(10);
+    private readonly Stopwatch _sinceCut = new();
     private int _connectionAttempt;
     internal bool CanCut => settings.WifiRecovery is null &&
         meter.Selected?.Interface.NetworkInterfaceType == NetworkInterfaceType.Wireless80211;
@@ -63,6 +65,7 @@ internal sealed class WifiControl(WindowStateData settings, SettingsStore store,
                 settings.WifiRecovery = null;
                 return TextCatalog.Format("SaveError");
             }
+            _sinceCut.Restart();
             radio.Set(recovery, enabled: false);
             return null;
         }
@@ -71,6 +74,21 @@ internal sealed class WifiControl(WindowStateData settings, SettingsStore store,
             Restore(reconnect: false);
             return TextCatalog.Format("WifiOffError", ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Forgets the cut once the adapter is connected again, because the user turned Wi-Fi on in Windows.
+    /// Counting would otherwise stay stopped while data is being used.
+    /// </summary>
+    internal bool NoticeReconnected(IReadOnlyList<AdapterChoice> connected)
+    {
+        if (settings.WifiRecovery is not { } recovery || (_sinceCut.IsRunning && _sinceCut.Elapsed < SwitchOffTime) ||
+            !connected.Any(choice => Guid.TryParse(choice.Id, out var id) && id == recovery.Adapter)) return false;
+        settings.WifiRecovery = null;
+        meter.Reset();
+        TrySave();
+        report(TextCatalog.Format("WifiRestored"));
+        return true;
     }
 
     internal string? Restore(bool reconnect = true)
