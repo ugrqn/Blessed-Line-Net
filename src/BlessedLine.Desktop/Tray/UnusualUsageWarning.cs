@@ -10,15 +10,16 @@ internal sealed class UnusualUsageWarning : IDisposable
 {
     private static readonly TimeSpan Silence = TimeSpan.FromDays(1);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(1) };
-    private readonly Dictionary<string, DateTimeOffset> _reported = new();
     private readonly WindowStateData _settings;
     private readonly UsageMonitor _usage;
     private readonly TrayMenu _tray;
+    private readonly Action _save;
     private bool _busy;
 
-    internal UnusualUsageWarning(WindowStateData settings, UsageMonitor usage, TrayMenu tray)
+    internal UnusualUsageWarning(WindowStateData settings, UsageMonitor usage, TrayMenu tray, Action save)
     {
-        (_settings, _usage, _tray) = (settings, usage, tray);
+        (_settings, _usage, _tray, _save) = (settings, usage, tray, save);
+        _settings.UnusualReported ??= [];
         _timer.Tick += Check;
         _timer.Start();
     }
@@ -33,10 +34,14 @@ internal sealed class UnusualUsageWarning : IDisposable
             _usage.Flush(force: !_usage.StorageFailed);
             var now = DateTimeOffset.Now;
             var found = await Task.Run(() => _usage.History.Unusual(now));
+            var reported = _settings.UnusualReported;
+            foreach (var (application, time) in reported)
+                if (now - time >= Silence) reported.Remove(application);
             // One message at a time: Windows shows only the latest. The next one follows at the next look.
-            if (!_timer.IsEnabled || found.Find(item => !_reported.TryGetValue(item.Application, out var last) || now - last >= Silence)
+            if (!_timer.IsEnabled || found.Find(item => !reported.ContainsKey(item.Application))
                 is not { Application: { } name } usage) return;
-            _reported[name] = now;
+            reported[name] = now;
+            _save();
             _tray.Notify(TextCatalog.Format("UnusualUsage", ApplicationName.FromProcess(name),
                 TextCatalog.Bytes(usage.Download), TextCatalog.Bytes(usage.Upload)));
         }

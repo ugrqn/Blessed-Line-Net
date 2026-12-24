@@ -79,6 +79,7 @@ From 0.8.0, **Settings → Check for updates** is enough. If an older version is
 - Windows switches to the matching quota when the active network changes. To share one counter between two Wi-Fi names, join the second network and link it to the existing profile under **Usage → Network**. Use **Edit quota → Delete** to remove a counter. You can create a new one from the dashboard after deleting them all.
 - **Usage → History** shows download and upload separately. Select a day in the last 45 days to see its hourly traffic. **Export CSV** saves totals for the selected dates. The CSV excludes network names, IP addresses and full file paths.
 - **Usage → Applications** ranks today’s uploads and downloads or the last hour’s busiest apps. Closed apps still appear. You can group related processes in the measurement view. App rules continue to apply to individual executables.
+- While application measurement is on, BlessedLine also tells you when an application used at least 500 MB in the last hour and more than twice its busiest hour of the past two weeks, at most once a day for each application. It needs three days of history. Turn it off under **Settings → Appearance and notifications**.
 - **Usage → Ping** shows five minutes of Internet latency, loss and jitter. Compare idle latency with latency during normal use, or supply a different target IP.
 
 </details>

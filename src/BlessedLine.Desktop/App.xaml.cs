@@ -101,7 +101,7 @@ public partial class App : Application
         else
             ShowWindow(mini: false);
         StartUpdates(e.Args);
-        _unusual = new UnusualUsageWarning(_settings, _usage, _tray);
+        _unusual = new UnusualUsageWarning(_settings, _usage, _tray, SaveSettings);
     }
 
     private void StartUpdates(string[] args)
