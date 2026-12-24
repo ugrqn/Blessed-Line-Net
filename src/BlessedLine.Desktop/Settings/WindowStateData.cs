@@ -54,8 +54,18 @@ internal sealed class SettingsStore
     private const long MaximumStateBytes = 16L * 1024 * 1024;
     private static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     private readonly string _file = Path.Combine(Local, "BlessedLine", "state.json");
+    private bool _unread;
 
+    /// <summary>When the saved file cannot be read, the next <see cref="Save"/> keeps a copy of it before replacing it.</summary>
     public WindowStateData Load()
+    {
+        _unread = true;
+        var state = LoadSaved();
+        _unread = false;
+        return state;
+    }
+
+    private WindowStateData LoadSaved()
     {
         if (File.Exists(_file))
             return Read<WindowStateData>(_file) ?? new();
@@ -83,7 +93,12 @@ internal sealed class SettingsStore
         var temporary = Path.Combine(directory, Path.GetRandomFileName());
         using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
         {
-            try { JsonSerializer.Serialize(stream, state); }
+            try
+            {
+                JsonSerializer.Serialize(stream, state);
+                // Otherwise a power cut can leave the renamed file without its content.
+                stream.Flush(flushToDisk: true);
+            }
             catch
             {
                 stream.Dispose();
@@ -91,7 +106,12 @@ internal sealed class SettingsStore
                 throw;
             }
         }
-        try { File.Move(temporary, _file, overwrite: true); }
+        try
+        {
+            if (_unread && File.Exists(_file)) File.Copy(_file, _file + ".unreadable", overwrite: true);
+            _unread = false;
+            File.Move(temporary, _file, overwrite: true);
+        }
         finally { File.Delete(temporary); }
     }
 }

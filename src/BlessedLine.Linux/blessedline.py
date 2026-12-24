@@ -35,11 +35,19 @@ def read_state():
     try:
         with (STATE_DIR / "settings.json").open("rb") as file:
             contents = file.read(65537)
-        saved = json.loads(contents) if len(contents) <= 65536 else None
+        if len(contents) > 65536:
+            raise ValueError("Settings size limit")
+        saved = json.loads(contents)
         if isinstance(saved, dict):
             state.update({key: saved[key] for key in state if key in saved})
-    except (OSError, ValueError):
+    except OSError:
         pass
+    except ValueError:
+        # Keep the file; the next save would replace the counter in it.
+        try:
+            (STATE_DIR / "settings.json").replace(STATE_DIR / "settings.json.unreadable")
+        except OSError:
+            pass
     state["used"] = state["used"] if type(state["used"]) is int and state["used"] >= 0 else 0
     state["limit"] = state["limit"] if type(state["limit"]) is int and state["limit"] > 0 else None
     state["locale"] = state["locale"] if isinstance(state["locale"], str) and state["locale"] in LANGUAGES else "tr"
