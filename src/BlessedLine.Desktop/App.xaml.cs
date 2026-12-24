@@ -112,6 +112,8 @@ public partial class App : Application
             _tray!.Notify(TextCatalog.Format("UpdateInstalled", AppUpdater.Version));
         }
         else if (args.Contains(UpdateRestart.FailedArgument)) _tray!.Notify(TextCatalog.Format("UpdateRolledBack"));
+        else if (args.Contains(BackupRestore.RestoredArgument)) _tray!.Notify(TextCatalog.Format("BackupRestored"));
+        else if (args.Contains(BackupRestore.FailedArgument)) _tray!.Notify(TextCatalog.Format("BackupNotRestored"));
 
         // First look shortly after start, once the connection has settled, then hourly until a day has passed.
         _updateTimer = new() { Interval = TimeSpan.FromMinutes(1) };

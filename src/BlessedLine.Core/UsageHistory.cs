@@ -114,6 +114,37 @@ public sealed class UsageHistory(string path)
         }
     }
 
+    /// <summary>Writes a complete copy to a file that does not exist yet; false when nothing was recorded.</summary>
+    public bool CopyTo(string target)
+    {
+        if (!File.Exists(path)) return false;
+        lock (_gate)
+        {
+            // Closing the only connection moves everything from the journal into the file. VACUUM INTO would need
+            // SQLite 3.27, which the first Windows 10 versions do not have.
+            using (new Database(path)) { }
+            File.Copy(path, target);
+            return true;
+        }
+    }
+
+    /// <summary>Whether a file from elsewhere is an undamaged history: our table, and nothing that runs by itself.</summary>
+    public static bool IsUsable(string file)
+    {
+        try
+        {
+            using var db = new Database(file);
+            using var check = db.Prepare("PRAGMA quick_check(1)");
+            if (!check.Read() || check.Text(0) != "ok") return false;
+            using var extra = db.Prepare("SELECT COUNT(*) FROM sqlite_master WHERE type NOT IN ('table', 'index')");
+            if (!extra.Read() || extra.Number(0) != 0) return false;
+            using var row = db.Prepare("SELECT resolution, day, minute, category, download, upload, quality FROM usage LIMIT 1");
+            row.Read();
+            return true;
+        }
+        catch (IOException) { return false; }
+    }
+
     public string? TopDownloader(DateTimeOffset now)
     {
         if (!File.Exists(path)) return null;

@@ -205,6 +205,13 @@ Sayaç ve ayarların konumu `%LOCALAPPDATA%\BlessedLine\state.json` dosyasıdır
 </details>
 
 <details>
+<summary>Yedekleme</summary>
+
+**Ayarlar → Yedekle…** sayaçları, ayarları ve kullanım geçmişini tek bir `.zip` dosyasına kaydeder. **Geri yükle…** dosyayı denetler, onayından sonra uygulamayı yeniden başlatır ve önceki verileri `%LOCALAPPDATA%\BlessedLine` içinde `.before-restore` uzantısıyla saklar. Uygulama engelleri, hız sınırları ve Wi-Fi kesme ayarı bilgisayara özgü olduğu için yedekten alınmaz. Yedekte ağ adları, uygulama adları ve dosya yolları bulunur, dosyayı paylaşırken bunu göz önünde bulundur.
+
+</details>
+
+<details>
 <summary>Ağ kotaları ve kullanım geçmişi</summary>
 
 - Windows’ta ağ değiştiğinde BlessedLine o ağın sayacını seçer. Evdeki iki Wi-Fi adını aynı sayaçta toplamak için ikinci ağa bağlanıp **Kullanım → Ağ** bölümünde mevcut ağı seç. **Kotayı düzenle → Sil** seçili sayacı kaldırır. Tüm sayaçları silersen ana ekrandan yeniden sayaç ekleyebilirsin.

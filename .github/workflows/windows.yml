@@ -359,6 +359,10 @@ jobs:
       - name: Verify usage tabs and persistent deletion of the last counter
         shell: pwsh
         run: ./tests/windows/insights.ps1 -Executable $env:BLESSED_EXE
+      - name: Back up and restore through the real dialogs
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./tests/windows/backup.ps1 -Executable $env:BLESSED_EXE
       - name: Check palettes, sound previews, toggles and saved settings migration
         shell: pwsh
         run: |
