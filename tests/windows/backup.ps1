@@ -79,6 +79,14 @@ function Press($process, [string] $id) {
     $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
+function Show-Progress($process) {
+    $feedback = Find-Control $process 'Feedback' ([System.Windows.Automation.ControlType]::Text)
+    Write-Host "The app says: $($feedback.Current.Name)"
+    $seen = [Text.StringBuilder]::new()
+    $null = [BackupDialogs]::Find($process.Id, '', -1, $seen)
+    Write-Host "Controls in open dialogs:`n$seen"
+}
+
 function Find-InDialog($process, [string] $kind, [int] $id) {
     try {
         Wait-For {
@@ -86,9 +94,7 @@ function Find-InDialog($process, [string] $kind, [int] $id) {
             if ($control -ne [IntPtr]::Zero) { $control }
         } "$kind $id did not appear in a dialog."
     } catch {
-        $seen = [Text.StringBuilder]::new()
-        $null = [BackupDialogs]::Find($process.Id, '', -1, $seen)
-        Write-Host "Controls in open dialogs:`n$seen"
+        Show-Progress $process
         throw
     }
 }
@@ -113,7 +119,8 @@ try {
     Press $process 'SettingsButton'
     Press $process 'BackupButton'
     Choose-File $process 1001
-    Wait-For { Test-Path $backup } 'No backup was written.' | Out-Null
+    try { Wait-For { Test-Path $backup } 'No backup was written.' | Out-Null }
+    catch { Show-Progress $process; throw }
     Start-Sleep -Seconds 1
     $process.Kill(); $process.WaitForExit()
 
