@@ -352,6 +352,10 @@ jobs:
               if ($p -and !$p.HasExited) { $p.Kill(); $p.WaitForExit() }
               if (!$curl.HasExited) { $curl.Kill() }
           }
+      - name: Report unusual usage once
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./tests/windows/unusual-usage.ps1 -Executable $env:BLESSED_EXE
       - name: Verify usage tabs and persistent deletion of the last counter
         shell: pwsh
         run: ./tests/windows/insights.ps1 -Executable $env:BLESSED_EXE

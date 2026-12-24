@@ -11,11 +11,18 @@ public readonly record struct UsagePoint(int Day, long Minute, string Category, 
     public static int LocalDay(DateTimeOffset time) => time.Year * 10000 + time.Month * 100 + time.Day;
 }
 
+/// <summary>An application's traffic in the last hour, far above its own recent past.</summary>
+public readonly record struct UnusualUsage(string Application, long Download, long Upload);
+
 // Uses the SQLite library provided by Windows; no runtime package is added to the distribution.
 public sealed class UsageHistory(string path)
 {
     private readonly object _gate = new();
     private int _lastMaintenance;
+    private const long UnusualBytes = 500_000_000;
+    private const int UnusualFactor = 2;
+    private const int ComparedDays = 14;
+    private const int NeededDays = 3;
 
     public void Write(IEnumerable<UsagePoint> points, DateTimeOffset now)
     {
@@ -130,6 +137,51 @@ public sealed class UsageHistory(string path)
             query.Number(3, start.ToUnixTimeSeconds() / 60);
             query.Number(4, now.ToUnixTimeSeconds() / 60);
             return query.Read() ? query.Text(0)[2..] : null;
+        }
+    }
+
+    /// <summary>
+    /// Applications that moved at least 500 MB in the last hour and more than twice their busiest hour of the
+    /// past two weeks, largest first. Empty until three earlier days were measured, when everything would look new.
+    /// </summary>
+    public List<UnusualUsage> Unusual(DateTimeOffset now)
+    {
+        if (!File.Exists(path)) return [];
+        var start = now.AddHours(-1);
+        var firstDay = UsagePoint.LocalDay(now.AddDays(-ComparedDays));
+        lock (_gate)
+        {
+            using var db = new Database(path);
+            using (var days = db.Prepare("SELECT COUNT(DISTINCT day) FROM usage WHERE day >= ?1 AND day < ?2 AND category LIKE 'a:%'"))
+            {
+                days.Number(1, firstDay); days.Number(2, UsagePoint.LocalDay(now));
+                if (!days.Read() || days.Number(0) < NeededDays) return [];
+            }
+
+            using var query = db.Prepare("""
+                WITH recent AS (
+                    SELECT category, SUM(download) AS down, SUM(upload) AS up FROM usage
+                    WHERE day BETWEEN ?1 AND ?2 AND minute > ?3 AND minute <= ?4
+                      AND category LIKE 'a:%' AND category NOT IN ('a:', 'a:(unattributed)', 'a:(system)')
+                    GROUP BY category HAVING SUM(download) + SUM(upload) >= ?5),
+                earlier AS (
+                    SELECT category, SUM(download) + SUM(upload) AS total FROM usage
+                    WHERE day BETWEEN ?6 AND ?2 AND minute <= ?3 AND resolution < 2 AND category IN (SELECT category FROM recent)
+                    GROUP BY category, minute / 60)
+                SELECT category, down, up FROM recent
+                WHERE down + up > ?7 * COALESCE((SELECT MAX(total) FROM earlier WHERE earlier.category = recent.category), 0)
+                ORDER BY down + up DESC, category
+                """);
+            query.Number(1, UsagePoint.LocalDay(start));
+            query.Number(2, UsagePoint.LocalDay(now));
+            query.Number(3, start.ToUnixTimeSeconds() / 60);
+            query.Number(4, now.ToUnixTimeSeconds() / 60);
+            query.Number(5, UnusualBytes);
+            query.Number(6, firstDay);
+            query.Number(7, UnusualFactor);
+            var result = new List<UnusualUsage>();
+            while (query.Read()) result.Add(new(query.Text(0)[2..], query.Number(1), query.Number(2)));
+            return result;
         }
     }
 

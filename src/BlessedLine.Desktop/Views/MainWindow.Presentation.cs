@@ -18,6 +18,7 @@ public partial class MainWindow
         TrayStatusCheck.IsChecked = _settings.TrayStatus;
         NetworkNotifyCheck.IsChecked = _settings.NotifyNetworkChanges;
         ForecastWarningCheck.IsChecked = _settings.ForecastWarnings;
+        UnusualUsageCheck.IsChecked = _settings.UnusualUsageWarnings;
         SoundEventList.SelectedIndex = 0;
         SelectSound();
         RefreshPalettes();
@@ -52,6 +53,7 @@ public partial class MainWindow
         _settings.TrayStatus = TrayStatusCheck.IsChecked == true;
         _settings.NotifyNetworkChanges = NetworkNotifyCheck.IsChecked == true;
         _settings.ForecastWarnings = ForecastWarningCheck.IsChecked == true;
+        _settings.UnusualUsageWarnings = UnusualUsageCheck.IsChecked == true;
         UpdateMiniTraffic();
         UpdateQuota();
         Save();
