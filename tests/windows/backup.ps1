@@ -3,6 +3,7 @@ param([Parameter(Mandatory)][string] $Executable)
 # Saves a backup through the real dialogs, changes the data and brings the backup back.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+# The file dialogs and the question are classic Windows controls, which UI Automation shows as plain panes here.
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -11,22 +12,41 @@ public static class BackupDialogs
 {
     private delegate bool Visit(IntPtr window, IntPtr state);
     [DllImport("user32.dll")] private static extern bool EnumWindows(Visit visit, IntPtr state);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, Visit visit, IntPtr state);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern int GetDlgCtrlID(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder name, int size);
-    // File dialogs and message boxes share this window class.
-    public static IntPtr Find(int process)
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr first, string text);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr first, IntPtr second);
+
+    private static string Class(IntPtr window)
+    {
+        var name = new StringBuilder(64); GetClassName(window, name, 64);
+        return name.ToString();
+    }
+
+    // Looks through the open dialogs of the process; an empty kind lists every control instead.
+    public static IntPtr Find(int process, string kind, int id, StringBuilder seen)
     {
         var found = IntPtr.Zero;
         EnumWindows((window, _) =>
         {
             int owner; GetWindowThreadProcessId(window, out owner);
-            var name = new StringBuilder(64); GetClassName(window, name, 64);
-            if (owner == process && IsWindowVisible(window) && name.ToString() == "#32770") found = window;
+            if (owner != process || !IsWindowVisible(window) || Class(window) != "#32770") return true;
+            EnumChildWindows(window, (child, __) =>
+            {
+                if (seen != null) seen.AppendLine(Class(child) + " " + GetDlgCtrlID(child));
+                if (GetDlgCtrlID(child) == id && Class(child) == kind) found = child;
+                return found == IntPtr.Zero;
+            }, IntPtr.Zero);
             return found == IntPtr.Zero;
         }, IntPtr.Zero);
         return found;
     }
+
+    public static void Write(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }
+    public static void Click(IntPtr button) { PostMessage(button, 0x00F5, IntPtr.Zero, IntPtr.Zero); }
 }
 '@
 $ui = [System.Windows.Automation.AutomationElement]
@@ -59,33 +79,26 @@ function Press($process, [string] $id) {
     $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
-function Find-InDialog($process, [string] $id, [System.Windows.Automation.ControlType] $type) {
-    $window = [BackupDialogs]::Find($process.Id)
-    if ($window -eq [IntPtr]::Zero) { return }
-    $ui::FromHandle($window).FindFirst($scope, [System.Windows.Automation.AndCondition]::new(
-        [System.Windows.Automation.PropertyCondition]::new($ui::AutomationIdProperty, $id),
-        [System.Windows.Automation.PropertyCondition]::new($ui::ControlTypeProperty, $type)))
-}
-
-function Write-Dialog($process) {
-    $window = [BackupDialogs]::Find($process.Id)
-    if ($window -eq [IntPtr]::Zero) { Write-Host 'No dialog is open.'; return }
-    foreach ($item in $ui::FromHandle($window).FindAll($scope, [System.Windows.Automation.Condition]::TrueCondition)) {
-        Write-Host "$($item.Current.ControlType.ProgrammaticName) id='$($item.Current.AutomationId)' name='$($item.Current.Name)'"
+function Find-InDialog($process, [string] $kind, [int] $id) {
+    try {
+        Wait-For {
+            $control = [BackupDialogs]::Find($process.Id, $kind, $id, $null)
+            if ($control -ne [IntPtr]::Zero) { $control }
+        } "$kind $id did not appear in a dialog."
+    } catch {
+        $seen = [Text.StringBuilder]::new()
+        $null = [BackupDialogs]::Find($process.Id, '', -1, $seen)
+        Write-Host "Controls in open dialogs:`n$seen"
+        throw
     }
 }
 
-function Press-InDialog($process, [string] $id) {
-    try { $button = Wait-For { Find-InDialog $process $id ([System.Windows.Automation.ControlType]::Button) } "Dialog button $id did not appear." }
-    catch { Write-Dialog $process; throw }
-    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-}
-
-function Choose-File($process, [string] $editId) {
-    try { $edit = Wait-For { Find-InDialog $process $editId ([System.Windows.Automation.ControlType]::Edit) } 'The file dialog did not appear.' }
-    catch { Write-Dialog $process; throw }
-    $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($backup)
-    Press-InDialog $process '1'
+function Choose-File($process, [int] $editId) {
+    $edit = Find-InDialog $process 'Edit' $editId
+    # The dialog fills in its own suggestion while it opens.
+    Start-Sleep -Seconds 1
+    [BackupDialogs]::Write($edit, $backup)
+    [BackupDialogs]::Click((Find-InDialog $process 'Button' 1))
 }
 
 function Start-With([long] $used, [string] $blocked) {
@@ -99,7 +112,7 @@ $process = Start-With 700000000000 'C:\Test\old.exe'
 try {
     Press $process 'SettingsButton'
     Press $process 'BackupButton'
-    Choose-File $process '1001'
+    Choose-File $process 1001
     Wait-For { Test-Path $backup } 'No backup was written.' | Out-Null
     Start-Sleep -Seconds 1
     $process.Kill(); $process.WaitForExit()
@@ -107,9 +120,9 @@ try {
     $process = Start-With 5000000000 'C:\Test\current.exe'
     Press $process 'SettingsButton'
     Press $process 'RestoreBackupButton'
-    Choose-File $process '1148'
+    Choose-File $process 1148
     # The file dialog closes before the question opens.
-    Press-InDialog $process '6'
+    [BackupDialogs]::Click((Find-InDialog $process 'Button' 6))
     if (!$process.WaitForExit(20000)) { throw 'The app did not close to restore.' }
     $process = Wait-For { Get-Process BlessedLine -ErrorAction SilentlyContinue | Select-Object -First 1 } 'The app did not start again.'
     Start-Sleep -Seconds 3
