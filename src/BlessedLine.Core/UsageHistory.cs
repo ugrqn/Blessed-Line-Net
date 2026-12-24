@@ -113,10 +113,10 @@ public sealed class UsageHistory(string path)
         if (!File.Exists(path)) return false;
         lock (_gate)
         {
-            using var db = new Database(path);
-            using var copy = db.Prepare("VACUUM INTO ?1");
-            copy.Text(1, target);
-            copy.Done();
+            // Closing the only connection moves everything from the journal into the file. VACUUM INTO would need
+            // SQLite 3.27, which the first Windows 10 versions do not have.
+            using (new Database(path)) { }
+            File.Copy(path, target);
             return true;
         }
     }

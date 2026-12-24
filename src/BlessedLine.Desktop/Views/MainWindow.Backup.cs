@@ -44,10 +44,10 @@ public partial class MainWindow
         {
             Save();
             var file = dialog.FileName;
-            await Task.Run(() => BackupRestore.Prepare(file, _settings));
+            var restored = await Task.Run(() => BackupRestore.Prepare(file));
             if (!_quit && MessageBox.Show(this, T("BackupConfirm"), "BlessedLine", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             {
-                BackupRestore.Schedule();
+                BackupRestore.Schedule(restored, _settings);
                 Quit();
                 return;
             }

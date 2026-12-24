@@ -52,7 +52,6 @@ public sealed class BackupArchiveTests : IDisposable
         Assert.Equal(500, Download(Path.Combine(current, "usage.db")));
         Assert.Equal("current", File.ReadAllText(Path.Combine(current, "state.json.before-restore")));
         Assert.Equal(7, Download(Path.Combine(current, "usage.db.before-restore")));
-        Assert.False(Directory.Exists(At("staged")));
     }
 
     [Fact]
@@ -100,6 +99,26 @@ public sealed class BackupArchiveTests : IDisposable
         Assert.ThrowsAny<Exception>(() => BackupArchive.Apply(At("staged"), current));
         Assert.Equal("current", File.ReadAllText(Path.Combine(current, "state.json")));
         Assert.Equal(7, Download(Path.Combine(current, "usage.db")));
+    }
+
+    [Fact]
+    public void NeverPutsAnEarlierKeptFileInPlaceOfTheCurrentOne()
+    {
+        // Only Windows refuses to replace a read-only file.
+        if (!OperatingSystem.IsWindows()) return;
+        var current = Folder("pc");
+        File.WriteAllText(Path.Combine(current, "state.json"), "current");
+        var kept = Path.Combine(current, "state.json.before-restore");
+        File.WriteAllText(kept, "from an earlier restore");
+        File.SetAttributes(kept, FileAttributes.ReadOnly);
+        Folder("staged");
+        File.WriteAllText(At("staged", "state.json"), "restored");
+        try
+        {
+            Assert.ThrowsAny<Exception>(() => BackupArchive.Apply(At("staged"), current));
+            Assert.Equal("current", File.ReadAllText(Path.Combine(current, "state.json")));
+        }
+        finally { foreach (var file in Directory.GetFiles(current)) File.SetAttributes(file, FileAttributes.Normal); }
     }
 
     [Fact]

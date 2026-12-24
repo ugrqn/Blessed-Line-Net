@@ -68,11 +68,11 @@ public static class BackupArchive
 
     /// <summary>
     /// Puts unpacked files in place and keeps the replaced ones as *.before-restore. On failure the old files return.
-    /// Only call while nothing uses the folder's settings or history.
+    /// Only call while nothing uses the folder's settings or history. The caller removes the staged folder.
     /// </summary>
     public static void Apply(string staged, string folder)
     {
-        var done = new List<string>();
+        var moved = new List<string>();
         try
         {
             foreach (var name in new[] { StateFile, HistoryFile })
@@ -80,8 +80,12 @@ public static class BackupArchive
                 var source = Path.Combine(staged, name);
                 if (!File.Exists(source)) continue;
                 var target = Path.Combine(folder, name);
-                done.Add(name);
-                if (File.Exists(target)) File.Move(target, Kept(target), overwrite: true);
+                if (File.Exists(target))
+                {
+                    File.Move(target, Kept(target), overwrite: true);
+                    // Only now is the kept file the current one; before, it could be left from an earlier restore.
+                    moved.Add(target);
+                }
                 else File.Delete(Kept(target));
                 // Leftover journal files belong to the old database.
                 foreach (var suffix in new[] { "-wal", "-shm" }) File.Delete(target + suffix);
@@ -90,11 +94,9 @@ public static class BackupArchive
         }
         catch
         {
-            foreach (var target in done.Select(name => Path.Combine(folder, name)))
-                if (File.Exists(Kept(target))) File.Move(Kept(target), target, overwrite: true);
+            foreach (var target in moved) File.Move(Kept(target), target, overwrite: true);
             throw;
         }
-        finally { Directory.Delete(staged, recursive: true); }
     }
 
     private static string Kept(string target) => target + ".before-restore";

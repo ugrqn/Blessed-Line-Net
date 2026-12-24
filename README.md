@@ -205,7 +205,7 @@ Sayaç ve ayarların konumu `%LOCALAPPDATA%\BlessedLine\state.json` dosyasıdır
 <details>
 <summary>Yedekleme</summary>
 
-**Ayarlar → Yedekle…** sayaçları, ayarları ve kullanım geçmişini tek bir `.zip` dosyasına kaydeder. **Geri yükle…** dosyayı denetler, onayından sonra uygulamayı yeniden başlatır ve önceki verileri `%LOCALAPPDATA%\BlessedLine` içinde `.before-restore` uzantısıyla saklar. Uygulama engelleri, hız sınırları ve Wi-Fi kesme ayarı bilgisayara özgü olduğu için yedekten alınmaz. Yedekte ağ ve uygulama adları bulunur, dosyayı paylaşırken bunu göz önünde bulundur.
+**Ayarlar → Yedekle…** sayaçları, ayarları ve kullanım geçmişini tek bir `.zip` dosyasına kaydeder. **Geri yükle…** dosyayı denetler, onayından sonra uygulamayı yeniden başlatır ve önceki verileri `%LOCALAPPDATA%\BlessedLine` içinde `.before-restore` uzantısıyla saklar. Uygulama engelleri, hız sınırları ve Wi-Fi kesme ayarı bilgisayara özgü olduğu için yedekten alınmaz. Yedekte ağ adları, uygulama adları ve dosya yolları bulunur, dosyayı paylaşırken bunu göz önünde bulundur.
 
 </details>
 
